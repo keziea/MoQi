@@ -33,6 +33,13 @@
 - 阅读页：衬线章标题 + 暖金细线；强化标记（淡金渐变底 + 细描边 + 4px 竖线 + 投影书签）；页码胶囊底栏、圆形翻页键、2px 渐变进度条；导航卡片/目录高亮/操作坞/抽屉统一纸感。
 - `Sheet.tsx` 增加 `sheet-aside` 24px 圆角与衬线标题；`capture-screens.js` 修复隔离（`appData` 指向临时目录，读写 `USERDATA/MoQiData`），不再污染真实 `%APPDATA%/MoQiData`。
 
+### 发布 · README 顶部下载按钮与 Gitee 发行版
+
+- README 顶部改为「项目 logo + 墨栖 · MoQi + 两个直接下载大按钮」：`docs/assets/download-installer.png`（深墨金线，安装版）与 `docs/assets/download-portable.png`（暖纸描金，绿色版），点击直接跳 Gitee v0.10.0 安装包下载，不经过说明区；按钮下写明版本、体积与版本差异，历史更新继续放下面。
+- README 下载区补充源码包入口（Gitee 主分支 / v0.10.0 标签归档、GitHub 源码包、`git clone`）与旧版附件保留说明。
+- `scripts/publish-gitee.js` 增强：令牌可读 `GITEE_TOKEN` 或本机 gitee.com git 凭据；新增 `--clean-old [--keep-old=2]` 清理较老版本 `.exe` / `.7z` 附件（保留当前版本 + 最近 2 个旧版，保留全部 tag / 源码包 / Release 说明，不动 GitHub）；兼容 Gitee 查询不存在发行版返回 `200 + null`；同步发行版说明需带 `tag_name`；错误信息不再带令牌。
+- Gitee 实际发布：创建发行版 `v0.10.0` 并上传 `Moqi-0.10.0-Setup.exe`（78.2MB）与 `Moqi-0.10.0-portable.7z`（73.7MB）；为腾出 1GB 附件配额，删除 v0.4.1、v0.4.2、v0.5.0、v0.5.1、v0.8.0 的安装包附件（10 个，释放约 715MB），保留 v0.9.0、v0.9.1 的附件；Gitee 首页 README 实测两个按钮正常加载。
+
 ### 牵连
 
 - `docs/01`（性能策略）、`docs/02`（新文件）、`docs/03`（Progress.offset 与续读规则）、`docs/05`（§2.3–2.5、§3、§4）、`docs/06`（§12 视觉升级）、`docs/07`（§3.0/3.14）、`docs/08`（§O 验收）、`docs/releases/v0.10.0.md`、`README.md`、`AGENTS.md`、`package.json`。

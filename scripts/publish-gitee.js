@@ -173,32 +173,41 @@ async function cleanOldAttachments() {
 async function ensureRelease() {
   let release = null;
   try {
-    release = await request('GET', `/releases/tags/${encodeURIComponent(TAG)}`);
+    const found = await request('GET', `/releases/tags/${encodeURIComponent(TAG)}`);
+    // 注意：Gitee 在 tag 没有发行版时可能返回 200 + null，而不是 404
+    if (found && found.id) release = found;
+  } catch (err) {
+    if (err.status !== 404) throw err;
+  }
+
+  if (release) {
     console.log(`  已存在发行版 #${release.id}，将复用并补传附件`);
     try {
-      await request('PATCH', `/releases/${release.id}`, {
-        body: form({ name: `墨栖 ${TAG}`, body: BODY, prerelease: 'false' }),
+      const patched = await request('PATCH', `/releases/${release.id}`, {
+        body: form({ tag_name: TAG, name: `墨栖 ${TAG}`, body: BODY, prerelease: 'false' }),
         contentType: 'application/x-www-form-urlencoded',
       });
+      if (patched && patched.id) release = patched;
       console.log('  已同步发行版说明');
     } catch (err) {
       console.log(`  （说明同步失败，继续上传附件：${err.message}）`);
     }
-  } catch (err) {
-    if (err.status !== 404) throw err;
-    release = await request('POST', '/releases', {
-      body: form({
-        tag_name: TAG,
-        name: `墨栖 ${TAG}`,
-        body: BODY,
-        target_commitish: 'main',
-        prerelease: 'false',
-      }),
-      contentType: 'application/x-www-form-urlencoded',
-    });
-    console.log(`  已创建发行版 #${release.id}（tag ${TAG}）`);
+    return release;
   }
-  return release;
+
+  const created = await request('POST', '/releases', {
+    body: form({
+      tag_name: TAG,
+      name: `墨栖 ${TAG}`,
+      body: BODY,
+      target_commitish: 'main',
+      prerelease: 'false',
+    }),
+    contentType: 'application/x-www-form-urlencoded',
+  });
+  if (!created || !created.id) throw new Error('创建发行版成功但未返回发行版 id，请到 Gitee 网页确认');
+  console.log(`  已创建发行版 #${created.id}（tag ${TAG}）`);
+  return created;
 }
 
 async function attachAll(release) {

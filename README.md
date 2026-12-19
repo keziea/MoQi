@@ -11,11 +11,16 @@
 
 <br />
 
-<a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe" title="下载安装版 v0.10.0（.exe，约 78MB）">
-  <img src="docs/assets/download-installer.png?v=0.10.0" width="380" alt="下载安装版 v0.10.0 · Windows 安装包 · 约 78MB" />
-</a>&nbsp;<a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z" title="下载绿色版 v0.10.0（.7z 压缩包，免安装，约 74MB）">
-  <img src="docs/assets/download-portable.png?v=0.10.0" width="380" alt="下载绿色版 v0.10.0 · 7z 压缩包 · 免安装 · 约 74MB" />
-</a>
+<p align="center">
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe" title="下载安装版 v0.10.0（.exe，约 78MB）">
+    <img src="docs/assets/download-installer.png?v=0.10.0" width="420" alt="下载安装版 v0.10.0 · Windows 安装包 · 约 78MB" />
+  </a>
+</p>
+<p align="center">
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z" title="下载绿色版 v0.10.0（.7z 压缩包，免安装，约 74MB）">
+    <img src="docs/assets/download-portable.png?v=0.10.0" width="420" alt="下载绿色版 v0.10.0 · 7z 压缩包 · 免安装 · 约 74MB" />
+  </a>
+</p>
 
 **点一下，直接下载最新版 v0.10.0** · Windows 10 / 11（x64）
 

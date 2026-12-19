@@ -169,7 +169,8 @@ E:/VibeCoding/MoQi-main/MoQi-main/
 | 续读位置 | ✅ v0.10 · `blockId + offset` 精确到页顶字符；点击段落只标记不改位置；未翻页重开同页高亮、翻页后重开从后头那页开始；翻页/标记立即落盘；自动化 17 项全过 |
 | 大文件性能 | ✅ v0.10 · 分段分页（≤80 块/6000 字）+ 离屏量页缓存 + 分段虚拟滚动；5.2MB 约 1s 出正文、15.7MB 约 4.4s 就绪、翻页 5–12ms；5MB 解码 1.4s→0.11s |
 | 视觉升级 | ✅ v0.10 · 四套主题新 token；工作台/书架/阅读页/导航/抽屉/操作坞统一纸墨装帧；书架分类只显示有书的；截图脚本隔离修复 |
-| 打包发布 | ✅ v0.10.0 安装包（78.2MB）与绿色版（73.7MB）已构建到 `release/`；`npm test`（含 check:version / typecheck / test:data / test:single-root / test:installer）全过；`check:version -- --assets` 通过 |
+| 打包发布 | ✅ v0.10.0 安装包（78.2MB）与绿色版（73.7MB）已构建到 `release/`、已上传 Gitee 发行版 v0.10.0（清理 v0.4.1–v0.8.0 旧安装包附件释放约 715MB，保留 v0.9.0/v0.9.1；GitHub 旧版未动）；`npm test` 全过；`check:version -- --assets` 通过 |
+| README 顶部 | ✅ v0.10.0 · logo + 项目名 + 两个大下载按钮（`docs/assets/download-installer.png` / `download-portable.png`，点击直接下载 Gitee v0.10.0 安装包/绿色版）；源码包与历史版本说明在下载区 |
 
 **已验证的关键指标（2026-11-27）**
 
