@@ -1,21 +1,27 @@
 <div align="center">
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/src/assets/logo.png" width="108" alt="墨栖" />
+<img src="src/assets/logo.png" width="112" alt="墨栖" />
 
-# 墨栖 · Moqi
+# 墨栖 · MoQi
 
 **给文字一个可以久留的地方**
 
 一款 Windows 桌面中文阅读器。没有账号、没有广告、没有推荐、没有云同步。<br />
 打开先看到自己的工作台，翻开书就只剩文字。
 
-<p>
-  <a href="#下载">
-    <img src="docs/assets/download-button.png" width="460" alt="下载墨栖：跳到下载区，选择安装版或绿色版" />
-  </a>
-</p>
+<br />
 
-<p><sub>Windows 10 / 11 · 安装版 / 绿色版 · 100% 本地，不联网</sub></p>
+<a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe" title="下载安装版 v0.10.0（.exe，约 78MB）">
+  <img src="docs/assets/download-installer.png?v=0.10.0" width="380" alt="下载安装版 v0.10.0 · Windows 安装包 · 约 78MB" />
+</a>&nbsp;<a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z" title="下载绿色版 v0.10.0（.7z 压缩包，免安装，约 74MB）">
+  <img src="docs/assets/download-portable.png?v=0.10.0" width="380" alt="下载绿色版 v0.10.0 · 7z 压缩包 · 免安装 · 约 74MB" />
+</a>
+
+**点一下，直接下载最新版 v0.10.0** · Windows 10 / 11（x64）
+
+<sub>安装版：双击安装，推荐　·　绿色版：7z 压缩包，解压即用，不用安装</sub>
+
+<sub><a href="#下载">下载说明与历史版本</a> ｜ <a href="https://github.com/keziea/MoQi">GitHub 仓库</a> ｜ <a href="https://gitee.com/azs_A/MoQi/repository/archive/main.zip">下载源码</a></sub>
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-c9a227?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-4b5563?style=flat-square)](#)
@@ -268,6 +274,8 @@
 
 > **当前版本 v0.10.0** · Windows 10 / 11（x64）· 安装版约 78MB / 绿色版约 74MB
 >
+> **页面最顶上那两个大按钮，点一下就是直接下载最新版**：左边安装版（.exe），右边绿色版（.7z 压缩包）。
+>
 > 不知道怎么选？**下安装版**：双击 → 选安装位置 → 桌面出现图标，以后从桌面打开。  
 > 不想装进系统？**下绿色版**：解压 → 双击「启动墨栖.cmd」，整个文件夹可以搬走。
 
@@ -291,8 +299,14 @@
 >
 > ⚠️ 绿色版**别放在中文名字的文件夹里**（比如「我的书」「新建文件夹」），可能打不开。放到 `D:\Moqi` 这种英文路径最稳。
 
-**想看源码、或者找历史版本？**
-[GitHub 仓库](https://github.com/keziea/MoQi) ｜ [Gitee 仓库](https://gitee.com/azs_A/MoQi)
+**想下载源码？**
+
+- **Gitee 源码包（主分支，始终最新）**：https://gitee.com/azs_A/MoQi/repository/archive/main.zip
+- **Gitee 源码包（v0.10.0）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.10.0.zip
+- **GitHub 源码包**：https://github.com/keziea/MoQi/archive/refs/heads/main.zip
+- 也可以直接 `git clone https://gitee.com/azs_A/MoQi.git`
+
+**想看历史版本？** 各版本的改动说明在下面的更新记录里；旧版安装包因 Gitee 附件容量限制，只保留最近几个版本，更早的请看 [GitHub Releases](https://github.com/keziea/MoQi/releases)。
 
 ### 第一次用，三步就会
 

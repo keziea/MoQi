@@ -1,18 +1,29 @@
 /**
  * 发布 Gitee 发行版并上传安装包。
  *
- * 用法：GITEE_TOKEN=xxx node scripts/publish-gitee.js
+ * 用法：
+ *   GITEE_TOKEN=xxx node scripts/publish-gitee.js
+ *   GITEE_TOKEN=xxx node scripts/publish-gitee.js --clean-old [--keep-old=2]
+ *
+ * 令牌：优先读环境变量 GITEE_TOKEN；没有时从本机 git 凭据（gitee.com）读取。
  * 前置：release/Moqi-<版本>-Setup.exe 与 -portable.7z 已就位；
- *       docs/releases/v<版本>.md 已写好。
+ *        docs/releases/v<版本>.md 已写好；代码与 README 已推送到 main。
+ *
+ * --clean-old：Gitee 发行版附件总容量约 1GB。上传前先删除「非当前版本、
+ *              且不是最新 keep-old 个旧版本」的 .exe / .7z 附件（默认保留最近 2 个
+ *              旧版），保留 tag、源码包与 Release 说明，不动 GitHub。
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const https = require('node:https');
+const { execFileSync } = require('node:child_process');
 const { URLSearchParams } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..');
 const OWNER = 'azs_A';
 const REPO = 'MoQi';
+const HOST = 'gitee.com';
+const BASE = `/api/v5/repos/${OWNER}/${REPO}`;
 
 const { version } = require(path.join(ROOT, 'package.json'));
 const TAG = `v${version}`;
@@ -22,22 +33,50 @@ const ASSETS = [
   path.join(ROOT, 'release', `Moqi-${version}-portable.7z`),
 ];
 
-const TOKEN = process.env.GITEE_TOKEN;
+const args = process.argv.slice(2);
+const cleanOld = args.includes('--clean-old');
+const keepArg = args.find((a) => a.startsWith('--keep-old='));
+const keepOld = Math.max(0, Number(keepArg ? keepArg.split('=')[1] : 2) || 0);
+
+function readToken() {
+  if (process.env.GITEE_TOKEN) return process.env.GITEE_TOKEN.trim();
+  try {
+    const out = execFileSync('git', ['credential', 'fill'], {
+      cwd: ROOT,
+      input: `protocol=https\nhost=${HOST}\n\n`,
+      stdio: ['pipe', 'pipe', 'ignore'],
+    }).toString();
+    const token = (out.match(/^password=(.*)$/m) || [])[1] || '';
+    if (token) return token.trim();
+  } catch {
+    /* 没有本机凭据 */
+  }
+  return '';
+}
+
+const TOKEN = readToken();
 if (!TOKEN) {
-  console.error('缺少 GITEE_TOKEN 环境变量');
+  console.error('缺少 Gitee 令牌：请设置 GITEE_TOKEN，或先用 git 凭据登录 gitee.com');
   process.exit(1);
 }
 
-function request(method, urlPath, body, contentType) {
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** 统一请求：令牌只放 Authorization 头，不拼进 URL、不写进错误信息。 */
+function request(method, apiPath, { body = null, contentType = null, timeout = 120000 } = {}) {
   return new Promise((resolve, reject) => {
     const req = https.request(
       {
-        hostname: 'gitee.com',
-        path: urlPath,
+        hostname: HOST,
+        path: `${BASE}${apiPath}`,
         method,
+        timeout,
         headers: {
           'User-Agent': 'moqi-release',
-          ...(body ? { 'Content-Type': contentType, 'Content-Length': body.length } : {}),
+          Authorization: `token ${TOKEN}`,
+          ...(body ? { 'Content-Type': contentType || 'application/octet-stream', 'Content-Length': body.length } : {}),
         },
       },
       (res) => {
@@ -46,15 +85,27 @@ function request(method, urlPath, body, contentType) {
         res.on('end', () => {
           let json = null;
           try {
-            json = JSON.parse(buf);
+            json = buf ? JSON.parse(buf) : null;
           } catch {
-            /* 非 JSON */
+            /* 非 JSON（如 204 空响应） */
           }
           if (res.statusCode >= 200 && res.statusCode < 300) resolve(json);
-          else reject(new Error(`${method} ${urlPath} -> ${res.statusCode} ${buf.slice(0, 300)}`));
+          else {
+            let detail = buf.slice(0, 400);
+            try {
+              const j = JSON.parse(buf);
+              detail = j.message || j.error || detail;
+            } catch {
+              /* 保留原文 */
+            }
+            const err = new Error(`${method} ${apiPath} -> HTTP ${res.statusCode} ${detail}`);
+            err.status = res.statusCode;
+            reject(err);
+          }
         });
       }
     );
+    req.on('timeout', () => req.destroy(new Error(`${method} ${apiPath} -> 请求超时（${Math.round(timeout / 1000)}s）`)));
     req.on('error', reject);
     if (body) req.write(body);
     req.end();
@@ -66,16 +117,108 @@ function form(obj) {
 }
 
 function multipart(file) {
-  const boundary = `----moqi${Date.now()}`;
+  const boundary = `----moqi${Date.now()}${Math.floor(Math.random() * 1e6)}`;
   const name = path.basename(file);
   const head = Buffer.from(
     `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: application/octet-stream\r\n\r\n`
   );
   const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
-  return {
-    boundary,
-    body: Buffer.concat([head, fs.readFileSync(file), tail]),
-  };
+  return { boundary, body: Buffer.concat([head, fs.readFileSync(file), tail]) };
+}
+
+async function listReleases() {
+  const all = [];
+  for (let page = 1; page <= 5; page++) {
+    const items = await request('GET', `/releases?per_page=100&page=${page}`);
+    if (!Array.isArray(items) || items.length === 0) break;
+    all.push(...items);
+    if (items.length < 100) break;
+  }
+  return all;
+}
+
+async function listAttachments(releaseId) {
+  const items = await request('GET', `/releases/${releaseId}/attach_files?per_page=100`);
+  return Array.isArray(items) ? items : [];
+}
+
+/** 删除较老版本的安装包附件，给新版本腾出 Gitee 附件配额。 */
+async function cleanOldAttachments() {
+  const releases = await listReleases();
+  const others = releases
+    .filter((r) => r.tag_name !== TAG)
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  const kept = others.slice(0, keepOld);
+  const targets = others.slice(keepOld);
+  console.log(`\n▸ 清理旧附件：保留最近 ${kept.length} 个旧版（${kept.map((r) => r.tag_name).join('、') || '无'}），清理 ${targets.length} 个更老版本`);
+  let freed = 0;
+  let removed = 0;
+  for (const rel of targets) {
+    const assets = await listAttachments(rel.id);
+    const binaries = assets.filter((a) => /\.(exe|7z)$/i.test(String(a.name || a.filename || '')));
+    if (!binaries.length) continue;
+    for (const asset of binaries) {
+      const name = String(asset.name || asset.filename || '');
+      if (asset.id === undefined || asset.id === null) throw new Error(`附件缺少 id，无法删除：${rel.tag_name} / ${name}`);
+      await request('DELETE', `/releases/${rel.id}/attach_files/${asset.id}`, { timeout: 60000 });
+      freed += Number(asset.size) || 0;
+      removed++;
+      console.log(`  已删除 ${rel.tag_name} / ${name}${asset.size ? `（${(asset.size / 1048576).toFixed(1)} MB）` : ''}`);
+      await delay(700); // Gitee 对连续删除有限流
+    }
+  }
+  console.log(`  共删除 ${removed} 个旧附件，释放约 ${(freed / 1048576).toFixed(1)} MB\n`);
+}
+
+async function ensureRelease() {
+  let release = null;
+  try {
+    release = await request('GET', `/releases/tags/${encodeURIComponent(TAG)}`);
+    console.log(`  已存在发行版 #${release.id}，将复用并补传附件`);
+    try {
+      await request('PATCH', `/releases/${release.id}`, {
+        body: form({ name: `墨栖 ${TAG}`, body: BODY, prerelease: 'false' }),
+        contentType: 'application/x-www-form-urlencoded',
+      });
+      console.log('  已同步发行版说明');
+    } catch (err) {
+      console.log(`  （说明同步失败，继续上传附件：${err.message}）`);
+    }
+  } catch (err) {
+    if (err.status !== 404) throw err;
+    release = await request('POST', '/releases', {
+      body: form({
+        tag_name: TAG,
+        name: `墨栖 ${TAG}`,
+        body: BODY,
+        target_commitish: 'main',
+        prerelease: 'false',
+      }),
+      contentType: 'application/x-www-form-urlencoded',
+    });
+    console.log(`  已创建发行版 #${release.id}（tag ${TAG}）`);
+  }
+  return release;
+}
+
+async function attachAll(release) {
+  const existing = new Map((await listAttachments(release.id)).map((a) => [String(a.name || a.filename || ''), a]));
+  for (const file of ASSETS) {
+    const name = path.basename(file);
+    if (existing.has(name)) {
+      console.log(`  跳过（已存在同名附件）：${name}`);
+      continue;
+    }
+    const { boundary, body } = multipart(file);
+    const mb = (fs.statSync(file).size / 1048576).toFixed(1);
+    console.log(`  上传 ${name}（${mb} MB）…`);
+    await request('POST', `/releases/${release.id}/attach_files`, {
+      body,
+      contentType: `multipart/form-data; boundary=${boundary}`,
+      timeout: 15 * 60 * 1000,
+    });
+    console.log(`  上传成功 ${name}`);
+  }
 }
 
 (async () => {
@@ -85,56 +228,31 @@ function multipart(file) {
     if (!fs.existsSync(file)) throw new Error(`缺少发布包：${file}`);
   }
 
-  let release = null;
+  if (cleanOld) await cleanOldAttachments();
+
+  const release = await ensureRelease();
   try {
-    release = await request(
-      'GET',
-      `/api/v5/repos/${OWNER}/${REPO}/releases/tags/${TAG}?access_token=${encodeURIComponent(TOKEN)}`
-    );
-    console.log(`  已存在发行版 #${release.id}，将复用并补传附件`);
-  } catch {
-    release = await request(
-      'POST',
-      `/api/v5/repos/${OWNER}/${REPO}/releases`,
-      form({
-        access_token: TOKEN,
-        tag_name: TAG,
-        name: `墨栖 ${TAG}`,
-        body: BODY,
-        target_commitish: 'main',
-        prerelease: 'false',
-      }),
-      'application/x-www-form-urlencoded'
-    );
-    console.log(`  已创建发行版 #${release.id}`);
-  }
-
-  const existing = new Set((release.assets ?? []).map((a) => a.name));
-  for (const file of ASSETS) {
-    const name = path.basename(file);
-    if (existing.has(name)) {
-      console.log(`  跳过（已存在同名附件）：${name}`);
-      continue;
+    await attachAll(release);
+  } catch (err) {
+    if (!cleanOld && /quota|容量|空间|limit|403/i.test(err.message)) {
+      throw new Error(`${err.message}\n提示：Gitee 附件配额可能已满，确认后可用 --clean-old 清理较老版本的安装包附件再上传。`);
     }
-    const { boundary, body } = multipart(file);
-    await request(
-      'POST',
-      `/api/v5/repos/${OWNER}/${REPO}/releases/${release.id}/attach_files?access_token=${encodeURIComponent(TOKEN)}`,
-      body,
-      `multipart/form-data; boundary=${boundary}`
-    );
-    console.log(`  上传成功 ${name}（${(fs.statSync(file).size / 1024 / 1024).toFixed(1)} MB）`);
+    throw err;
   }
 
-  const final = await request(
-    'GET',
-    `/api/v5/repos/${OWNER}/${REPO}/releases/tags/${TAG}?access_token=${encodeURIComponent(TOKEN)}`
-  );
-  console.log(`\n  最终状态：prerelease=${final.prerelease}`);
-  for (const asset of final.assets ?? []) {
-    console.log(`  - ${asset.name}  ${asset.size ?? '?'} 字节`);
+  const finalAssets = await listAttachments(release.id);
+  console.log(`\n  最终状态：prerelease=${release.prerelease}`);
+  for (const asset of finalAssets) {
+    const name = String(asset.name || asset.filename || '');
+    console.log(`  - ${name}${asset.size ? `  ${(asset.size / 1048576).toFixed(1)} MB` : ''}`);
   }
-  console.log(`  页面：https://gitee.com/${OWNER}/${REPO}/releases/tag/${TAG}\n`);
+  for (const a of finalAssets) {
+    const name = String(a.name || a.filename || '');
+    if (/\.(exe|7z)$/i.test(name)) {
+      console.log(`  下载：https://${HOST}/${OWNER}/${REPO}/releases/download/${TAG}/${encodeURIComponent(name)}`);
+    }
+  }
+  console.log(`  页面：https://${HOST}/${OWNER}/${REPO}/releases/tag/${TAG}\n`);
 })().catch((err) => {
   console.error('\n发布失败：', err.message);
   process.exit(1);
