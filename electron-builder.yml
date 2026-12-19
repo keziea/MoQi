@@ -31,11 +31,18 @@ afterPack: scripts/after-pack.js
 
 npmRebuild: false
 
-# 只打中英文语言包。Electron 默认带 55 个语言包共 41MB，
-# 中文用户用不到，砍掉后安装包与绿色版都能压进 Gitee 的 100MB 附件上限。
+# 只保留常用语言包（简繁中文 / 英式与美式英文 / 日 / 韩 / 法 / 德）。
+# Electron 默认带 55 个语言包，既然界面是自绘的，多余语言用不到；
+# 保留 8 个、裁掉 47 个，安装包与绿色版都能稳稳压在 Gitee 的 100MB 附件上限内。
 electronLanguages:
   - zh-CN
+  - zh-TW
   - en-US
+  - en-GB
+  - ja
+  - ko
+  - fr
+  - de
 
 # ── Windows 安装器 ──
 # 默认的一键安装（oneClick）会把程序直接塞进

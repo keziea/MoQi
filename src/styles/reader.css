@@ -2290,12 +2290,21 @@
   font-size: 10.5px;
   line-height: 1;
   white-space: nowrap;
-  transition: background-color 130ms var(--ease-out), color 130ms var(--ease-out);
+  transition: background-color 130ms var(--ease-out), color 130ms var(--ease-out),
+    transform 110ms var(--ease-out);
 }
 
 .para-dock-btn:hover {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.para-dock-btn:active {
+  transform: scale(0.96);
+}
+
+.para-dock[data-marked] {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
 }
 
 .para-dock-btn[data-active] {

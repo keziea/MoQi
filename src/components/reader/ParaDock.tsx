@@ -13,7 +13,10 @@ interface Props {
 }
 
 const RAIL_W = 66;
-const RAIL_H = 226;
+const RAIL_H = 228;
+/** 滚动模式下标记底色会向左右各多出 18px，操作坞要让开这段，避免压住高亮 */
+const MARK_SPREAD = 18;
+const RAIL_GAP = 12;
 
 interface Pos {
   layout: 'rail' | 'dock';
@@ -57,19 +60,20 @@ export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onCl
       colRight = colLeft + blockW;
     }
 
+    const need = RAIL_W + RAIL_GAP + MARK_SPREAD;
     const rightGap = vw - colRight;
-    if (rightGap >= RAIL_W + 18) {
+    if (rightGap >= need) {
       setPos({
         layout: 'rail',
-        left: Math.round(colRight + 14),
+        left: Math.round(colRight + MARK_SPREAD + RAIL_GAP),
         top: Math.round(topbar + (vh - topbar - bottombar - RAIL_H) / 2),
       });
       return;
     }
-    if (colLeft >= RAIL_W + 18) {
+    if (colLeft >= need) {
       setPos({
         layout: 'rail',
-        left: Math.round(colLeft - RAIL_W - 14),
+        left: Math.round(colLeft - MARK_SPREAD - RAIL_GAP - RAIL_W),
         top: Math.round(topbar + (vh - topbar - bottombar - RAIL_H) / 2),
       });
       return;
@@ -85,8 +89,18 @@ export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onCl
     measure();
     const onResize = () => measure();
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [measure]);
+    // 改字号 / 重排导致段落尺寸变化时，操作坞跟着重新定位
+    let ro: ResizeObserver | null = null;
+    const el = document.getElementById(blockId);
+    if (el && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => measure());
+      ro.observe(el);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
+  }, [blockId, measure]);
 
   // 分页重排后段落可能换列，重新量一次
   useEffect(() => {
@@ -111,7 +125,7 @@ export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onCl
       label: marked ? '取消标记' : '读到这',
       active: marked,
       onClick: onMark,
-      title: marked ? '取消「读到此处」' : '标记为读到此处',
+      title: marked ? '取消「读到此处」（Ctrl+B）' : '标记为读到此处（Ctrl+B）',
     },
     {
       key: 'note',
@@ -127,6 +141,7 @@ export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onCl
     <motion.div
       className="para-dock"
       data-layout={pos.layout}
+      data-marked={marked || undefined}
       style={
         pos.layout === 'rail'
           ? { left: pos.left, top: pos.top, width: RAIL_W }
@@ -140,8 +155,8 @@ export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onCl
       aria-label="段落操作"
       aria-orientation={pos.layout === 'rail' ? 'vertical' : 'horizontal'}
     >
-      <div className="para-dock-head" data-on={lens || undefined}>
-        {lens ? '查字中' : '本段'}
+      <div className="para-dock-head" data-on={lens || marked || undefined}>
+        {lens ? '查字中' : marked ? '已标记' : '本段'}
       </div>
 
       {actions.map((a) => (
@@ -149,10 +164,12 @@ export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onCl
           key={a.key}
           type="button"
           className="para-dock-btn"
+          data-action={a.key}
           data-active={a.active || undefined}
           onClick={a.onClick}
           title={a.title}
           aria-pressed={a.active}
+          aria-keyshortcuts={a.key === 'mark' ? 'Control+B' : undefined}
         >
           <Icon name={a.icon} size={16} />
           <span>{a.label}</span>

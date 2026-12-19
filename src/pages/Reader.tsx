@@ -172,18 +172,20 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
   useEffect(() => {
     if (!book) return;
     try {
-      if (localStorage.getItem('moqi:hinted-v1')) return;
+      if (localStorage.getItem('moqi:hinted-v2')) return;
     } catch {
       return;
     }
     const timer = window.setTimeout(() => {
-      toast('单击任意段落，可以标记「读到此处」', 5200);
       try {
-        localStorage.setItem('moqi:hinted-v1', '1');
+        localStorage.setItem('moqi:hinted-v2', '1');
       } catch {
         /* ignore */
       }
-    }, 1600);
+      // 用户已经在点段落 / 已标记时不再抢提示，避免盖掉操作反馈
+      if (document.querySelector('.para-dock, .reader-page-clip .blk.marked, .reader-scroll .blk.marked')) return;
+      toast('单击段落可查字、写笔记，点「读到这」标记', 5200);
+    }, 2200);
     return () => window.clearTimeout(timer);
   }, [book?.meta.id]);
 
@@ -414,12 +416,13 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     return () => document.removeEventListener('selectionchange', onSelChange);
   }, []);
 
-  // ── 点击段落标记 ──
-  /** 把某一段设为「读到此处」 */
-  const markHere = useCallback(
+  // ── 「读到此处」标记 ──
+  /** 切换某一段的「读到此处」标记：不改阅读位置，只改 mark */
+  const toggleMark = useCallback(
     (block: Block, chapter: Chapter) => {
       const st = useReader.getState();
-      if (st.progress?.mark?.blockId === block.id) {
+      if (!st.progress) return;
+      if (st.progress.mark?.blockId === block.id) {
         st.clearMark();
         toast('已取消标记');
         return;
@@ -505,32 +508,30 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     []
   );
 
-  /** 点段落：把这一段设为「读到此处」（明显高亮），但不改变当前阅读位置；同时打开操作坞 */
+  /**
+   * 点段落：只打开段落操作坞（查字 / 读到这 / 写笔记），不改阅读位置、不自动改标记。
+   * 标记与取消标记都由操作坞里的按钮或 Ctrl+B 明确触发，
+   * 避免「点一下就已经被标记 → 操作坞永远显示取消标记 → 取消后重点又被标记」的死循环。
+   */
   const onBlockClick = useCallback(
     (block: Block, chapter: Chapter, _rect: DOMRect) => {
       if (!settings.clickToMark) return;
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed && sel.toString().trim()) return;
       if (Date.now() - lastToolbarClose.current < 300) return;
-      const st = useReader.getState();
-      if (st.progress?.mark?.blockId !== block.id) {
-        const chars = blockChars.get(block.id) ?? 0;
-        st.setMark({
-          chapterId: chapter.id,
-          blockId: block.id,
-          excerpt: block.text.slice(0, 40),
-          createdAt: Date.now(),
-          ratio: totalChars ? chars / totalChars : 0,
-        });
-        toast('已标记 · 下次从这里读');
-      }
       setScope(null);
       setLens(null);
       setCard(null);
+      lookupSeq.current += 1;
       setDock({ block, chapter });
     },
-    [settings.clickToMark, blockChars, totalChars]
+    [settings.clickToMark]
   );
+
+  // 切换分页 / 滚动模式时，关闭旧布局下的段落坞与查字态
+  useEffect(() => {
+    closeDock();
+  }, [settings.pageMode, bookId, closeDock]);
 
   /** 打开「记笔记」：先选范围（整段 / 某几句） */
   const openScope = useCallback((block: Block, chapter: Chapter) => {
@@ -752,6 +753,22 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
       const target = e.target as HTMLElement;
       const typing = /^(INPUT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable;
 
+      // 弹层（选句记笔记 / 笔记编辑 / 读完庆祝 / 图片放大）打开时，
+      // 键盘只负责用 Esc 关掉最上层，绝不穿透去翻页、切面板或退出阅读页。
+      const modalOpen = !!(scope || editor || finishOpen || lightbox);
+      if (modalOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (lightbox) setLightbox(null);
+          else if (scope) setScope(null);
+          else if (editor) {
+            setEditor(null);
+            lastToolbarClose.current = Date.now();
+          } else if (finishOpen) setFinishOpen(false);
+        }
+        return;
+      }
+
       if (e.ctrlKey && e.key.toLowerCase() === 't') {
         e.preventDefault();
         setPanel(panel === 'toc' ? null : 'toc');
@@ -825,7 +842,9 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
         const c = document.querySelector<HTMLElement>('.reader-scroll');
         if (c) c.scrollBy({ top: e.shiftKey ? -c.clientHeight * 0.86 : c.clientHeight * 0.86, behavior: 'smooth' });
       } else if (e.key === 'Escape') {
-        if (card) {
+        if (lightbox) {
+          setLightbox(null);
+        } else if (card) {
           setCard(null);
           lookupSeq.current += 1;
         } else if (lens) {
@@ -844,31 +863,36 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
         }
       } else if (e.ctrlKey && e.key.toLowerCase() === 'b') {
         e.preventDefault();
-        const st = useReader.getState();
-        const cur = st.progress;
-        if (!cur) return;
-        if (cur.mark?.blockId === cur.blockId) {
-          st.clearMark();
-          toast('已取消标记');
-        } else if (book) {
-          const ch = book.chapters.find((c) => c.id === cur.chapterId);
-          const blk = ch?.blocks.find((b) => b.id === cur.blockId);
-          if (ch && blk) {
-            st.setMark({
-              chapterId: ch.id,
-              blockId: blk.id,
-              excerpt: blk.text.slice(0, 40),
-              createdAt: Date.now(),
-              ratio: totalChars ? (blockChars.get(blk.id) ?? 0) / totalChars : 0,
-            });
-            toast('已标记 · 下次从这里读');
-          }
+        if (panel || editor || scope || finishOpen) return;
+        // 段落坞开着时，标记的就是坞里这一段；否则标记当前读到的那一段
+        if (dock) {
+          toggleMark(dock.block, dock.chapter);
+          return;
         }
+        const cur = useReader.getState().progress;
+        if (!cur || !book) return;
+        const chapter =
+          book.chapters.find((c) => c.id === cur.chapterId) ??
+          book.chapters.find((c) => cur.blockId?.startsWith(`${c.id}#`));
+        if (!chapter) return;
+        let blk = chapter.blocks.find((b) => b.id === cur.blockId);
+        // 页首常常停在章标题（cN#title），它不是可标记段落：退到这一章第一段正文
+        if (!blk) {
+          blk =
+            chapter.blocks.find((b) => b.type === 'p' && b.text.trim()) ??
+            chapter.blocks.find((b) => b.text.trim()) ??
+            chapter.blocks[0];
+        }
+        if (!blk) {
+          toast('这一段没有可以标记的文字');
+          return;
+        }
+        toggleMark(blk, chapter);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [panel, setPanel, settings.fontSize, update, selection, onBack, book, blockChars, totalChars, isPaged, prevPage, nextPage, navOpen, card, lens, dock]);
+  }, [panel, setPanel, settings.fontSize, update, selection, onBack, book, isPaged, prevPage, nextPage, navOpen, card, lens, dock, editor, scope, finishOpen, lightbox, toggleMark]);
 
   // 读到接近结尾时，提供「标记读完」的入口（不自动判定）
   const ratioNow = useReader((s) => s.progress?.ratio ?? 0);
@@ -1031,10 +1055,20 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
   const markChip =
     isPaged && mark && !markOnPage
       ? {
-          label: `上次标记在《${markChapterTitle}》`,
+          label: `标记在《${markChapterTitle}》`,
           onClick: () => useReader.getState().jumpTo(mark.chapterId, mark.blockId, true),
         }
       : null;
+  // 滚动模式下：标记段已经出现在屏幕里时，不再浮「回到那里」，避免多余提示
+  const markOnScreen =
+    !isPaged && mark
+      ? (() => {
+          const el = document.getElementById(mark.blockId);
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.bottom > 72 && r.top < window.innerHeight - 72;
+        })()
+      : false;
   return (
     <div className="reader-root relative" data-mode={settings.pageMode} style={readerStyle}>
       <TopBar
@@ -1147,7 +1181,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
         <ResumeChip
           mark={mark ?? null}
           chapterTitle={markChapterTitle}
-          show={!!mark && mark.blockId !== progress?.blockId}
+          show={!!mark && mark.blockId !== progress?.blockId && !markOnScreen}
           onJump={() => mark && useReader.getState().jumpTo(mark.chapterId, mark.blockId, true)}
         />
       )}
@@ -1200,10 +1234,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
           lens={lens?.blockId === dock.block.id}
           marked={mark?.blockId === dock.block.id}
           onLookup={toggleLens}
-          onMark={() => {
-            markHere(dock.block, dock.chapter);
-            setDock(null);
-          }}
+          onMark={() => toggleMark(dock.block, dock.chapter)}
           onNote={() => openScope(dock.block, dock.chapter)}
           onClose={closeDock}
         />

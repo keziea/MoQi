@@ -184,8 +184,8 @@ export function SettingsPanel({ open, onClose, settings, update, onOpenData }: P
       <Group label="阅读行为">
         <div className="space-y-0.5">
           <SwitchRow
-            label="点击段落设为「读到此处」"
-            desc="单击段落即可标记，下次从这里接着读"
+            label="点击段落打开操作坞"
+            desc="单击段落显示查字 / 读到这 / 写笔记；标记由「读到这」按钮决定"
             checked={settings.clickToMark}
             onChange={(v) => update({ clickToMark: v })}
           />

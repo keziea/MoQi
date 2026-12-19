@@ -12,17 +12,17 @@
 <br />
 
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe" title="下载安装版 v0.10.0（.exe，约 78MB）">
-    <img src="docs/assets/download-installer.png?v=0.10.0" width="420" alt="下载安装版 v0.10.0 · Windows 安装包 · 约 78MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-Setup.exe" title="下载安装版 v0.10.1（.exe，约 78MB）">
+    <img src="docs/assets/download-installer.png?v=0.10.1" width="420" alt="下载安装版 v0.10.1 · Windows 安装包 · 约 78MB" />
   </a>
 </p>
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z" title="下载绿色版 v0.10.0（.7z 压缩包，免安装，约 74MB）">
-    <img src="docs/assets/download-portable.png?v=0.10.0" width="420" alt="下载绿色版 v0.10.0 · 7z 压缩包 · 免安装 · 约 74MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-portable.7z" title="下载绿色版 v0.10.1（.7z 压缩包，免安装，约 74MB）">
+    <img src="docs/assets/download-portable.png?v=0.10.1" width="420" alt="下载绿色版 v0.10.1 · 7z 压缩包 · 免安装 · 约 74MB" />
   </a>
 </p>
 
-**点一下，直接下载最新版 v0.10.0** · Windows 10 / 11（x64）
+**点一下，直接下载最新版 v0.10.1** · Windows 10 / 11（x64）
 
 <sub>安装版：双击安装，推荐　·　绿色版：7z 压缩包，解压即用，不用安装</sub>
 
@@ -36,7 +36,7 @@
 
 **GitHub** · https://github.com/keziea/MoQi 　|　 **Gitee** · https://gitee.com/azs_A/MoQi
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.0" alt="墨栖工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.1" alt="墨栖工作台" width="100%" />
 
 </div>
 
@@ -65,7 +65,21 @@
 
 ---
 
-## 最新改动 · v0.10.0（2026-12-19）
+## 最新改动 · v0.10.1（2026-12-19）
+
+> 一句话：**点段落只开操作坞，标记由你说了算——「读到这」能标，「取消标记」能真取消，取消后马上能再标。**
+
+- **修好段落标记交互**：单击段落**只打开操作坞**（本段暖底提示），不再自动把它设为标记；操作坞的按钮明确显示「读到这」或「取消标记」。
+- **读到这 / 取消标记可反复切换**：点「读到这」→ 淡金底 + 细描边 + 茶褐竖线 + 书签针，操作坞顶部变「已标记」、按钮变「取消标记」，且**不改变阅读位置**；点「取消标记」→ 高亮与标记同时清除，操作坞**不关闭**并回到「本段 / 读到这」，可以立刻再标。操作坞边框也会随标记状态变暖。
+- **不抢已有标记**：点另一段只是换操作坞；要移动标记，必须在那一节点「读到这」。再点已标记的段落会保留标记并显示「取消标记」。
+- **Ctrl+B 补齐**：页首停在章标题时不再没反应（自动落到本章第一段正文）；操作坞开着时只作用于坞内段落；再按一次取消；开弹层/面板或输入时不触发。
+- **滚动模式提示更克制**：标记段就在屏幕上时不再浮出「上次标记」；滚远后才出现，点「回到那里」跳回并自动收起。分页底栏文案为「标记在《章节》· 回到那里」。
+- **细节修复**：操作坞让开滚动模式标记底色外扩的 18px（960×640 实测不压字、无横向溢出）；随字号变化/重排自动重新定位；弹层（选句记笔记 / 笔记编辑 / 读完庆祝 / 图片放大）打开时方向键与空格不再穿透翻页，`Esc` 只关最上层、不再误退回书架；灯箱支持 `Esc`；切换分页/滚动或换书自动收起旧操作坞；首次引导文案与设置开关说明同步更新。
+- **回归**：`scripts/verify-reading-pos.js` 扩到 44 项、新增 `scripts/verify-reader-details.js` 16 项全部通过；`npm test` 与 `check:version -- --assets` 通过。
+
+> 安装包与绿色版已构建到 v0.10.1。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
+
+## 上一版 · v0.10.0（2026-12-19）
 
 > 一句话：**回到上次那一页、点一下就看得到；多大的书都秒开、翻页跟手；整界面换成更舒服的纸墨装帧。**
 
@@ -78,7 +92,7 @@
 
 > 安装包与绿色版已构建到 v0.10.0。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
 
-## 上一版 · v0.9.1（2026-11-27）
+## 更早 · v0.9.1（2026-11-27）
 
 > 一句话：**版本终于看得见了——工作台右上角、侧栏、设置里都能看到当前版本，点开就是「关于墨栖」。**
 
@@ -90,7 +104,7 @@
 
 > 安装包与绿色版已构建到 v0.9.1。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
 
-## 上一版 · v0.9.0（2026-11-27）
+## 更早 · v0.9.0（2026-11-27）
 
 > 一句话：**点字查字典，工具固定在页边——读书时不用离开这一页，也不用跟会跑的按钮捉迷藏。**
 
@@ -203,7 +217,7 @@
 
 左侧五个入口，首页有今日目标环、继续阅读、连续阅读天数、最近笔记和书架一角。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.0" alt="工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.1" alt="工作台" width="100%" />
 
 ### 书架：同一本书的多个版本，合并成一张卡
 
@@ -215,7 +229,7 @@
 
 版心只占屏幕一半，一行 33 字，首行缩进两格、两端对齐。底部是「第 N / M 页」，不是无尽的滚动条。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.10.0" alt="正文" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.10.1" alt="正文" width="100%" />
 
 ### 目录：严格按原书层级
 
@@ -253,7 +267,7 @@
 
 ### 读到哪里，永远记得
 - **自动续读**：翻页或滚动时悄悄记住位置，关掉再开精确回到同一段
-- **「读到此处」标记**：单击某一段，左侧出现书签和竖线；下方浮出「上次标记在《第 3 章》回到那里」
+- **「读到此处」标记**：点段落打开操作坞 → 点「读到这」，左侧出现书签和竖线；翻页后底栏/下方浮出「标记在《第 3 章》· 回到那里」，点一下跳回
 
 ### 划一句，写一句
 选中任意文字（可跨段落）浮出四色高亮和「写笔记」；笔记面板按颜色筛选、点击回原文、一键复制全部笔记、导出 Markdown。
@@ -277,7 +291,7 @@
 
 ### 下载
 
-> **当前版本 v0.10.0** · Windows 10 / 11（x64）· 安装版约 78MB / 绿色版约 74MB
+> **当前版本 v0.10.1** · Windows 10 / 11（x64）· 安装版约 78MB / 绿色版约 74MB
 >
 > **页面最顶上那两个大按钮，点一下就是直接下载最新版**：左边安装版（.exe），右边绿色版（.7z 压缩包）。
 >
@@ -288,15 +302,15 @@
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.0](https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe)** |
-| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.0](https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z)** |
+| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.1](https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-Setup.exe)** |
+| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.1](https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-portable.7z)** |
 
 **🌍 国外用户（GitHub）**
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.0](https://github.com/keziea/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe)** |
-| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.0](https://github.com/keziea/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z)** |
+| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.1](https://github.com/keziea/MoQi/releases/download/v0.10.1/Moqi-0.10.1-Setup.exe)** |
+| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.1](https://github.com/keziea/MoQi/releases/download/v0.10.1/Moqi-0.10.1-portable.7z)** |
 
 > **安装版怎么装**：双击 → 选一个安装位置（例如 `D:\`，会自动建 `D:\MoQiReader`）→ 下一步。装完桌面有图标，以后从桌面打开。
 >
@@ -307,7 +321,7 @@
 **想下载源码？**
 
 - **Gitee 源码包（主分支，始终最新）**：https://gitee.com/azs_A/MoQi/repository/archive/main.zip
-- **Gitee 源码包（v0.10.0）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.10.0.zip
+- **Gitee 源码包（v0.10.1）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.10.1.zip
 - **GitHub 源码包**：https://github.com/keziea/MoQi/archive/refs/heads/main.zip
 - 也可以直接 `git clone https://gitee.com/azs_A/MoQi.git`
 
@@ -414,7 +428,7 @@ npm run dev
 | `Ctrl + N` | 笔记 |
 | `Ctrl + D` | 阅读数据 |
 | `Ctrl + F` | 搜索全书 |
-| `Ctrl + B` | 标记 / 取消标记 |
+| `Ctrl + B` | 标记 / 取消当前段（或操作坞里那一段） |
 | `Ctrl + \` | 打开 / 收起左侧导航栏 |
 | `Ctrl + =` / `Ctrl + -` | 放大 / 缩小字号 |
 | `Space` | 下一页 / 下翻一屏 |
