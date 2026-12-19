@@ -113,8 +113,12 @@ export function hitCharAt(x: number, y: number): CharHit | null {
   if (!text) return null;
 
   const base = offsetWithin(block, range.startContainer, range.startOffset);
+  // 候选起点要往回看 2 个码元：扩展区汉字占两个 UTF-16 码元，
+  // 光标落在「扩展区汉字之后 / 低代理项」时，base-1 只是半个字符，
+  // 必须再试 base-2，否则会跳过这个字、误命中后面隔着空格的另一个字。
   const candidates: number[] = [];
-  for (const i of [base, base - 1, base + 1]) {
+  for (const d of [0, -1, -2, 1, 2]) {
+    const i = base + d;
     if (i >= 0 && i < text.length && !candidates.includes(i)) candidates.push(i);
   }
 

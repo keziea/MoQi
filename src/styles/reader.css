@@ -3575,3 +3575,125 @@
 .reader-root input[type='range']::-webkit-slider-thumb {
   box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 36%, transparent);
 }
+
+
+/* ══════════════════════════ v0.11 全字库字词卡补充 ══════════════════════════ */
+
+.dict-badge--soft {
+  border-color: var(--line);
+  background: var(--surface-sunken);
+  color: var(--text-tertiary);
+}
+
+.dict-reading[data-empty] {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+
+.dict-meta-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.dict-classic,
+.dict-en,
+.dict-misc,
+.dict-variants {
+  margin-top: 10px;
+}
+
+.dict-classic p {
+  margin: 0;
+  padding: 9px 11px;
+  border-left: 2px solid var(--accent-line);
+  border-radius: 0 9px 9px 0;
+  background: linear-gradient(90deg, var(--accent-tint), transparent 92%);
+  font-size: 12.5px;
+  line-height: 1.78;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dict-en p {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dict-misc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dict-misc-grid > span {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.dict-misc-grid i {
+  flex: none;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+
+.dict-misc-grid b {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dict-empty--rare {
+  margin: 4px 0 2px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-sunken) 55%, transparent);
+}
+
+.dict-empty--rare b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.dict-empty--rare p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--text-tertiary);
+}
+
+.dict-word-chips .dict-variant-chip {
+  min-width: 32px;
+  padding: 4px 9px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+/* 字词卡里的生僻字统一走带扩展区回退的字体 */
+.dict-term,
+.dict-chars b,
+.dict-word-chips button,
+.dict-variant-chip,
+.dict-classic p,
+.vocab-term {
+  font-family: var(--font-serif);
+}

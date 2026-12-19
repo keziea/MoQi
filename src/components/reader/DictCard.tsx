@@ -128,7 +128,11 @@ export function DictCard({
 
   const reading = useMemo(() => {
     if (!result) return '';
-    if (result.kind === 'char') return result.char.readings.join(' / ');
+    if (result.kind === 'char') {
+      const c = result.char;
+      if (c.readings.length) return c.readings.join(' / ');
+      return c.skeleton ? '暂无读音资料' : '读音资料未收';
+    }
     if (!result.word.found) return '词典暂未收录';
     if (result.word.pinyin) return result.word.pinyin;
     // 词典收录了词条但没标整词读音：不猜，请用户看下面逐字读音
@@ -141,6 +145,19 @@ export function DictCard({
       ? result.char.senses
       : result.word.senses
     : [];
+
+  const charInfo = result?.kind === 'char' ? result.char : null;
+  const codepointNum = charInfo ? parseInt(charInfo.codepoint.replace(/^U\+/, ''), 16) : 0;
+  const extArea =
+    !!charInfo &&
+    (codepointNum >= 0x20000 ||
+      (codepointNum >= 0x3400 && codepointNum <= 0x4dbf) ||
+      (codepointNum >= 0xf900 && codepointNum <= 0xfaff));
+  const rareChar =
+    !!charInfo &&
+    !charInfo.skeleton &&
+    charInfo.senses.length === 0 &&
+    (!!charInfo.kangxi || !!charInfo.en);
 
   const vocabList = useMemo(() => [...vocab].sort((a, b) => b.at - a.at), [vocab]);
 
@@ -218,11 +235,18 @@ export function DictCard({
                     <span className="dict-term" data-kind={termKind}>
                       {term || '…'}
                     </span>
-                    {result && result.kind === 'char' && result.char.readings.length > 1 && (
+                    {charInfo && charInfo.readings.length > 1 && (
                       <span className="dict-badge">多音字</span>
                     )}
+                    {extArea && <span className="dict-badge dict-badge--soft">扩展区</span>}
+                    {rareChar && <span className="dict-badge dict-badge--soft">生僻字</span>}
                   </div>
-                  <p className="dict-reading">{loading ? '正在翻字典…' : reading || '—'}</p>
+                  <p
+                    className="dict-reading"
+                    data-empty={!loading && !reading ? true : undefined}
+                  >
+                    {loading ? '正在翻字典…' : reading || '—'}
+                  </p>
                 </div>
                 <button className="dict-icon-btn" type="button" onClick={onClose} aria-label="关闭">
                   <Icon name="close" size={16} />
@@ -249,11 +273,16 @@ export function DictCard({
 
                 {!loading && !error && result && (
                   <>
-                    {result.kind === 'char' && (
+                    {charInfo && (
                       <div className="dict-meta">
-                        {result.char.radical && <span>部首 {result.char.radical}</span>}
-                        {result.char.strokes > 0 && <span>{result.char.strokes} 画</span>}
-                        {result.char.structure && <span>{result.char.structure}</span>}
+                        {charInfo.radical && <span>部首 {charInfo.radical}</span>}
+                        {charInfo.strokes > 0 && <span>{charInfo.strokes} 画</span>}
+                        {charInfo.structure && <span>拆字 {charInfo.structure}</span>}
+                        {charInfo.codepoint && (
+                          <span className="dict-meta-code" title="Unicode 码位">
+                            Unicode {charInfo.codepoint}
+                          </span>
+                        )}
                       </div>
                     )}
 
@@ -271,7 +300,7 @@ export function DictCard({
                       </div>
                     )}
 
-                    {senses.length > 0 ? (
+                    {senses.length > 0 && (
                       <div className="dict-senses">
                         <span className="dict-label">释义</span>
                         <ol>
@@ -280,19 +309,79 @@ export function DictCard({
                           ))}
                         </ol>
                       </div>
-                    ) : (
+                    )}
+
+                    {charInfo && senses.length === 0 && charInfo.kangxi && (
+                      <div className="dict-classic">
+                        <span className="dict-label">《康熙字典》</span>
+                        <p>{charInfo.kangxi}</p>
+                      </div>
+                    )}
+
+                    {charInfo && senses.length === 0 && charInfo.en && (
+                      <div className="dict-en">
+                        <span className="dict-label">英文释义 · Unihan</span>
+                        <p>{charInfo.en}</p>
+                      </div>
+                    )}
+
+                    {charInfo && senses.length === 0 && !charInfo.kangxi && !charInfo.en && (
+                      <div className="dict-empty dict-empty--rare">
+                        <b>{charInfo.skeleton ? '只查到字形骨架' : '已收录这个字的基本字形资料'}</b>
+                        <p>
+                          {charInfo.skeleton
+                            ? '这个字符不在当前汉字数据里，已给出 Unicode 码位；可复制码位到其他工具继续查询。'
+                            : '它属于扩展区 / 生僻字，当前公开词典暂无通行释义。上面的部首、笔画和 Unicode 码位可用来继续检索。'}
+                        </p>
+                      </div>
+                    )}
+
+                    {result.kind === 'word' && senses.length === 0 && (
                       <p className="dict-empty">
-                        {result.kind === 'word'
-                          ? '词典暂未收录这个词，可以点上面的字逐字看。'
-                          : '这个字暂未收录释义。'}
+                        {result.word.found
+                          ? '这个词的释义暂未整理，可以点上面的字逐字看。'
+                          : '词典暂未收录这个词，可以点上面的字逐字看。'}
                       </p>
                     )}
 
-                    {result.kind === 'char' && result.char.words.length > 0 && (
+                    {charInfo && charInfo.misc.length > 0 && (
+                      <div className="dict-misc">
+                        <span className="dict-label">其他读音</span>
+                        <div className="dict-misc-grid">
+                          {charInfo.misc.map((m) => (
+                            <span key={m.label} title={`${m.label}读音`}>
+                              <i>{m.label}</i>
+                              <b>{m.value}</b>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {charInfo && charInfo.variants.length > 0 && (
+                      <div className="dict-variants">
+                        <span className="dict-label">关联字形</span>
+                        <div className="dict-word-chips">
+                          {charInfo.variants.map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              className="dict-variant-chip"
+                              onClick={() => onLookupChar(v)}
+                              title={`查看「${v}」`}
+                            >
+                              {v}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {charInfo && charInfo.words.length > 0 && (
                       <div className="dict-words">
                         <span className="dict-label">组词</span>
                         <div className="dict-word-chips">
-                          {result.char.words.map((w) => (
+                          {charInfo.words.map((w) => (
                             <button key={w} type="button" onClick={() => onLookupWord(w)}>
                               {w}
                             </button>

@@ -1,102 +1,87 @@
 /**
- * 生成内置字词库。
+ * 生成内置全字库词典（离线）：
  *
- * 数据源（均为 MIT 许可的开源仓库）：
- *   - 单字：chinese-xinhua / data / word.json（新华字典）
- *   - 词语/单字释义：CNMan/XDHYCD7th（《现代汉语词典》第 7 版全文，社区校对）
- *           没有该文件时退回 chinese-xinhua / data / ci.json（古汉语词语，无拼音）
- *   - 词频：jieba / jieba / dict.txt（用于只保留常用词，控制体积）
+ * 数据源（均为开放数据，详细许可见 src/assets/dict/README.md）：
+ *   - 单字基础/现代释义：pwxcoo/chinese-xinhua word.json（MIT）
+ *   - 现代词语/单字释义：CNMan/XDHYCD7th XDHYCD7th.txt（社区校对，见 README 许可提示）
+ *   - 词频：fxsjy/jieba dict.txt（MIT，用于词语排序与筛选）
+ *   - 全 Unicode 汉字：unicode.org Unihan.zip（Unicode License）
+ *       · kMandarin / kHanyuPinyin / kXHC1983 → 普通话读音
+ *       · kRSUnicode / kTotalStrokes → 部首（214 康熙部首）与笔画
+ *       · kDefinition → 英文释义
+ *       · kSimplifiedVariant / kTraditionalVariant → 关联字形
+ *       · kCantonese / kJapaneseOn / kJapaneseKun / kKorean / kVietnamese / kFanqie → 其他语言读音与反切
+ *   - 古典释义：samsonhoi/kangxi-dictionary kx_full.xlsx（MIT，《康熙字典》原文，48,709 字）
+ *
+ * 输出：src/assets/dict/dict.json（v2）
+ * 结构：
+ *   chars[字] = [读音(用|分隔), 部首, 笔画, 结构(预留), 现代释义(用\n分隔),
+ *                英文释义, 关联字形(用|分隔), 其他读音(粤:..|日:..|韩:..|越:..|反切:..),
+ *                《康熙字典》摘要]
+ *   words[词] = [拼音, 释义(用\n分隔)]
  *
  * 用法：
  *   node scripts/build-dict.js
- * 可用环境变量指定源文件：
- *   MOQI_DICT_WORD=... MOQI_DICT_MODERN=... MOQI_DICT_CI=... MOQI_DICT_FREQ=...
- *
- * 输出：src/assets/dict/dict.json
- * 结构（紧凑，减小体积）：
- *   chars[字] = [读音用|分隔, 部首, 笔画, 结构, 释义用\n分隔]
- *   words[词] = [词典拼音, 释义用\n分隔]
+ * 可用环境变量指定源文件（默认在系统临时目录 moqi-dict-sources/ 下）：
+ *   MOQI_DICT_DIR / MOQI_DICT_WORD / MOQI_DICT_MODERN / MOQI_DICT_FREQ / MOQI_DICT_UNIHAN / MOQI_DICT_KANGXI
  */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
+const JSZip = require('jszip');
 
 const ROOT = path.resolve(__dirname, '..');
-const TEMP = os.tmpdir();
-const WORD_SRC = process.env.MOQI_DICT_WORD || path.join(TEMP, 'word.json');
-const MODERN_SRC = process.env.MOQI_DICT_MODERN || path.join(TEMP, 'XDHYCD7th.txt');
-const CI_SRC = process.env.MOQI_DICT_CI || path.join(TEMP, 'ci.json');
-const FREQ_SRC = process.env.MOQI_DICT_FREQ || path.join(TEMP, 'jieba.txt');
+const SRC_DIR = process.env.MOQI_DICT_DIR || path.join(os.tmpdir(), 'moqi-dict-sources');
+const WORD_SRC = process.env.MOQI_DICT_WORD || path.join(SRC_DIR, 'word.json');
+const MODERN_SRC = process.env.MOQI_DICT_MODERN || path.join(SRC_DIR, 'XDHYCD7th.txt');
+const FREQ_SRC = process.env.MOQI_DICT_FREQ || path.join(SRC_DIR, 'jieba.txt');
+const UNIHAN_SRC = process.env.MOQI_DICT_UNIHAN || path.join(SRC_DIR, 'Unihan.zip');
+const KANGXI_SRC = process.env.MOQI_DICT_KANGXI || path.join(SRC_DIR, 'kx_full.xlsx');
+const CI_SRC = process.env.MOQI_DICT_CI || path.join(SRC_DIR, 'ci.json');
 const OUT_DIR = path.join(ROOT, 'src', 'assets', 'dict');
 const OUT = path.join(OUT_DIR, 'dict.json');
 
 const MAX_SENSES = 6;
 const MAX_CHAR_CHARS = Number(process.env.MOQI_DICT_CHAR_MAX || 320);
 const MAX_WORD_CHARS = Number(process.env.MOQI_DICT_WORD_MAX || 120);
-const MAX_WORDS = Number(process.env.MOQI_DICT_WORDS || 25000);
+const MAX_WORDS = Number(process.env.MOQI_DICT_WORDS || 65000);
+const MAX_KANGXI_CHARS = Number(process.env.MOQI_DICT_KANGXI_MAX || 160);
+const MAX_EN_CHARS = Number(process.env.MOQI_DICT_EN_MAX || 240);
 
-const HAN = /^[\u3400-\u9fff\uf900-\ufaff]$/;
+const HAN = /^[\u3007\u3400-\u9fff\uf900-\ufaff]$|^[\u{20000}-\u{3ffff}]$/u;
+const isHan = (s) => !!s && HAN.test(s);
 
 function fail(msg) {
   console.error(`\n[build-dict] ${msg}\n`);
   process.exit(1);
 }
 
-if (!fs.existsSync(WORD_SRC)) fail(`找不到单字数据：${WORD_SRC}`);
+function requireFile(file, label) {
+  if (!fs.existsSync(file)) {
+    fail(
+      `找不到${label}：${file}\n` +
+        `请把开放数据源放到 ${SRC_DIR}，或设置对应的环境变量（见脚本头部注释 / src/assets/dict/README.md）。`
+    );
+  }
+}
 
+async function main() {
 const t0 = Date.now();
-console.log('[build-dict] 读取数据…');
-const wordData = JSON.parse(fs.readFileSync(WORD_SRC, 'utf8'));
-
-let modernData = null;
-if (fs.existsSync(MODERN_SRC)) {
-  if (/\.txt$/i.test(MODERN_SRC)) {
-    modernData = parseXdhYcd(fs.readFileSync(MODERN_SRC, 'utf8'));
-    console.log(`[build-dict] 现代汉语词典 ${modernData.length} 条`);
-  } else {
-    modernData = JSON.parse(fs.readFileSync(MODERN_SRC, 'utf8'));
-    console.log(`[build-dict] 现代词语 ${modernData.length} 条`);
-  }
-} else if (fs.existsSync(CI_SRC)) {
-  console.log('[build-dict] 没有现代词语库，退回古汉语词语（无拼音）');
-} else {
-  fail(`找不到词语数据：${MODERN_SRC} / ${CI_SRC}`);
-}
-const ciData = modernData ? null : JSON.parse(fs.readFileSync(CI_SRC, 'utf8'));
-
-// 现代汉语词典里的单字条目：释义更干净，读音也更全
-const modernChars = new Map();
-if (modernData) {
-  for (const e of modernData) {
-    if (e.word && e.word.length === 1) {
-      modernChars.set(e.word, {
-        pinyin: e.pinyin,
-        senses: String(e.explanation || '').split('\n').filter(Boolean),
-      });
-    }
-  }
+for (const [file, label] of [
+  [WORD_SRC, '单字数据 word.json'],
+  [MODERN_SRC, '现代汉语词典 XDHYCD7th.txt'],
+  [UNIHAN_SRC, 'Unihan.zip'],
+  [KANGXI_SRC, '康熙字典 kx_full.xlsx'],
+]) {
+  requireFile(file, label);
 }
 
-let freq = new Map();
-if (fs.existsSync(FREQ_SRC)) {
-  const lines = fs.readFileSync(FREQ_SRC, 'utf8').split('\n');
-  for (const line of lines) {
-    const [w, f] = line.trim().split(/\s+/);
-    if (w && f) freq.set(w, Number(f) || 0);
-  }
-  console.log(`[build-dict] 词频表 ${freq.size} 条`);
-} else {
-  console.warn('[build-dict] 没有词频表，词语将按长度与释义长度挑选');
-}
-
-// ── 文本清理 ──────────────────────────────────────────────
+// ══════════════════════════ 1. 现代汉语词典 / 单字 ══════════════════════════
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/**
- * 解析《现代汉语词典》第 7 版全文 TXT（CNMan/XDHYCD7th）。
- * 每条以【词头】开头，后面紧跟拼音与释义，可能跨行；同词头不同读音会出现多次。
- */
+/** 解析《现代汉语词典》第 7 版全文 TXT（CNMan/XDHYCD7th）。 */
 function parseXdhYcd(text) {
   const map = new Map();
   let cur = null;
@@ -139,7 +124,6 @@ function parseXdhYcd(text) {
     }
     cur = null;
   };
-
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     if (!line) continue;
@@ -148,7 +132,6 @@ function parseXdhYcd(text) {
       flush();
       const head = m[1].trim();
       let rest = m[2].trim();
-      // 词条开头可能是上标序号 + 繁体形 + 拼音，例如「¹（龢）hé」
       rest = rest.replace(/^[¹²³⁴⁵⁶⁷⁸⁹⁰\s]+/, '');
       const tm = rest.match(/^（[^）]{1,10}）/);
       if (tm) rest = rest.slice(tm[0].length).trim();
@@ -168,7 +151,6 @@ function parseXdhYcd(text) {
   }));
 }
 
-/** 把各种序号统一成换行，交给前端按条渲染 */
 function normalizeMarks(s) {
   return s
     .replace(/[⒈⒉⒊⒋⒌⒍⒎⒏⒐⒑⒒⒓⒔⒕⒖⒗⒘⒙⒚⒛]/g, '\n')
@@ -199,7 +181,6 @@ function cleanLine(line) {
     .trim();
 }
 
-/** 去掉行首的「字 + 读音」，例如「的 ·de放在…」→「放在…」 */
 function stripHead(line, ch) {
   const re = new RegExp(
     `^\\s*${escapeRe(ch)}(?:[（(][^）)]{1,8}[）)])?\\s*[·・]?[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüê]+\\s*`
@@ -207,7 +188,6 @@ function stripHead(line, ch) {
   return line.replace(re, '').trim();
 }
 
-/** 从整段解释里找出「现代释义」的起点：第一个 ⒈/① 之前最近的一个「字+读音」行 */
 function modernStart(text, ch) {
   const head = new RegExp(
     `^\\s*${escapeRe(ch)}(?:[（(][^）)]{1,8}[）)])?\\s*[·a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüê]+`,
@@ -234,7 +214,6 @@ function modernStart(text, ch) {
   return 0;
 }
 
-/** 从整段解释里提取所有读音（靠「字+拼音」行首匹配，比查表准） */
 function extractReadings(text, ch, fallback) {
   const re = new RegExp(
     `(?:^|\\n)\\s*${escapeRe(ch)}(?:[（(][^）)]{1,8}[）)])?\\s*[·・]?([a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüê]+)`,
@@ -243,7 +222,7 @@ function extractReadings(text, ch, fallback) {
   const out = [];
   let m;
   while ((m = re.exec(text))) {
-    let r = m[1].toLowerCase().replace(/ɡ/g, 'g').replace(/·/g, '');
+    const r = m[1].toLowerCase().replace(/ɡ/g, 'g').replace(/·/g, '');
     if (!r || r.length > 12) continue;
     if (!out.includes(r)) out.push(r);
   }
@@ -260,7 +239,6 @@ function extractReadings(text, ch, fallback) {
   return out.slice(0, 5);
 }
 
-/** 现代释义太短时（生僻字常常只有一条成语），补上前面简洁的古义 */
 function classicSenses(text, ch, start) {
   const head = new RegExp(`^\\s*${escapeRe(ch)}\\s*$`);
   const out = [];
@@ -288,14 +266,10 @@ function extractSenses(text, ch) {
     .split('\n')
     .map(cleanLine)
     .filter((l) => !isNoise(l))
-    // 丢掉只有「字 + 读音」的标题行
     .filter((l) => l && !head.test(l) && l !== ch)
-    // 行首的「字 + 读音」去掉，只留释义
     .map((l) => stripHead(l, ch))
     .filter(Boolean)
-    // 丢掉「见 xxx」这种纯跳转
     .filter((l) => !/^见[^，。]{1,8}[。;；]?$/.test(l));
-
   const senses = [];
   let used = 0;
   for (const line of lines) {
@@ -315,21 +289,266 @@ function extractSenses(text, ch) {
   return senses.slice(0, MAX_SENSES);
 }
 
-// ── 单字 ──────────────────────────────────────────────────
+console.log('[build-dict] 读取现代汉语词典 / 新华字典 / 词频…');
+const modernData = parseXdhYcd(fs.readFileSync(MODERN_SRC, 'utf8'));
+const wordData = JSON.parse(fs.readFileSync(WORD_SRC, 'utf8'));
+let freq = new Map();
+if (fs.existsSync(FREQ_SRC)) {
+  for (const line of fs.readFileSync(FREQ_SRC, 'utf8').split('\n')) {
+    const [w, f] = line.trim().split(/\s+/);
+    if (w && f) freq.set(w, Number(f) || 0);
+  }
+}
+console.log(`[build-dict] 现代词典 ${modernData.length} 条，新华字条 ${wordData.length} 条，词频 ${freq.size} 条`);
 
-const chars = {};
-let charCount = 0;
+const modernChars = new Map();
+for (const e of modernData) {
+  if (e.word && e.word.length === 1) {
+    modernChars.set(e.word, {
+      pinyin: e.pinyin,
+      senses: String(e.explanation || '').split('\n').filter(Boolean),
+    });
+  }
+}
+
+// ══════════════════════════ 2. Unihan 全汉字基础信息 ══════════════════════════
+
+/** 214 个康熙部首 */
+const RADICALS = (
+  '一丨丶丿乙亅二亠人儿入八冂冖冫几凵刀力勹匕匚匸十卜卩厂厶又' +
+  '口囗土士夂夊夕大女子宀寸小尢尸屮山巛工己巾干幺广廴廾弋弓彐彡彳' +
+  '心戈戶手支攴文斗斤方无日曰月木欠止歹殳毋比毛氏气水火爪父爻爿片牙' +
+  '牛犬玄玉瓜瓦甘生用田疋疒癶白皮皿目矛矢石示禸禾穴立竹米糸缶网羊羽' +
+  '老而耒耳聿肉臣自至臼舌舛舟艮色艸虍虫血行衣襾見角言谷豆豕豸貝赤走' +
+  '足身車辛辰辵邑酉采里金長門阜隶隹雨青非面革韋韭音頁風飛食首香馬骨' +
+  '高髟鬥鬯鬲鬼魚鳥鹵鹿麥麻黃黍黑黹黽鼎鼓鼠鼻齊齒龍龜龠'
+);
+const radicalAt = (num) => RADICALS[num - 1] || '';
+
+function unihanCode(token) {
+  const m = String(token).match(/U\+([0-9A-Fa-f]+)/);
+  if (!m) return '';
+  const cp = parseInt(m[1], 16);
+  if (cp < 0 || cp > 0x10ffff) return '';
+  return String.fromCodePoint(cp);
+}
+
+function pinyinTokens(value) {
+  const out = [];
+  for (const part of String(value).split(/[\s,;:]+/)) {
+    const p = part.trim().toLowerCase().replace(/ɡ/g, 'g');
+    if (!p) continue;
+    if (/^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüêɿʅ]+$/.test(p) && p.length <= 16) out.push(p);
+  }
+  return out;
+}
+
+function pinyinFromHanyu(value) {
+  // kHanyuPinyin: 10001.010:yī 10001.020:yí → yī, yí
+  const out = [];
+  for (const seg of String(value).split(/\s+/)) {
+    const idx = seg.indexOf(':');
+    const py = idx >= 0 ? seg.slice(idx + 1) : '';
+    for (const p of pinyinTokens(py)) if (!out.includes(p)) out.push(p);
+  }
+  return out;
+}
+
+function capFloat(s, max, ellipsis = '…') {
+  const str = String(s || '').replace(/\s+/g, ' ').trim();
+  if (!str) return '';
+  return str.length > max ? str.slice(0, max) + ellipsis : str;
+}
+
+console.log('[build-dict] 解析 Unihan.zip…');
+const uni = new Map(); // char -> info
+{
+  const zip = await JSZip.loadAsync(fs.readFileSync(UNIHAN_SRC));
+  const ensure = (ch) => {
+    let x = uni.get(ch);
+    if (!x) {
+      x = { readings: [], radical: '', strokes: 0, en: '', variants: [], misc: {}, raw: {} };
+      uni.set(ch, x);
+    }
+    return x;
+  };
+  const scan = async (fileName, wanted) => {
+    const f = zip.file(fileName);
+    if (!f) return;
+    const txt = await f.async('string');
+    for (const line of txt.split('\n')) {
+      if (!line || line[0] === '#') continue;
+      const m = line.match(/^U\+([0-9A-Fa-f]+)\s+(k\w+)\s+(.*)$/);
+      if (!m) continue;
+      const key = m[2];
+      if (!wanted.includes(key)) continue;
+      const ch = String.fromCodePoint(parseInt(m[1], 16));
+      const x = ensure(ch);
+      x.raw[key] = (x.raw[key] ? x.raw[key] + ' ' : '') + m[3].trim();
+    }
+  };
+  await scan('Unihan_IRGSources.txt', ['kRSUnicode', 'kTotalStrokes', 'kCompatibilityVariant']);
+  await scan('Unihan_Readings.txt', [
+    'kMandarin',
+    'kHanyuPinyin',
+    'kXHC1983',
+    'kCantonese',
+    'kJapaneseOn',
+    'kJapaneseKun',
+    'kKorean',
+    'kVietnamese',
+    'kDefinition',
+    'kFanqie',
+    'kJapanese',
+  ]);
+  await scan('Unihan_Variants.txt', ['kSimplifiedVariant', 'kTraditionalVariant', 'kZVariant', 'kSpoofingVariant']);
+
+  for (const [ch, x] of uni) {
+    const raw = x.raw;
+    // 读音：普通话优先 kMandarin，其次 kHanyuPinyin / kXHC1983
+    let readings = pinyinTokens(raw.kMandarin || '');
+    if (!readings.length && raw.kHanyuPinyin) readings = pinyinFromHanyu(raw.kHanyuPinyin);
+    if (!readings.length && raw.kXHC1983) readings = pinyinFromHanyu(raw.kXHC1983);
+    x.readings = [...new Set(readings)].slice(0, 5);
+
+    if (raw.kRSUnicode) {
+      const m = raw.kRSUnicode.match(/(\d+)'?\.(\d+)/);
+      if (m) x.radical = radicalAt(Number(m[1]));
+    }
+    if (raw.kTotalStrokes) {
+      const n = Number(String(raw.kTotalStrokes).split(/\s+/)[0]);
+      if (n > 0) x.strokes = n;
+    }
+    if (raw.kDefinition) x.en = capFloat(raw.kDefinition, MAX_EN_CHARS);
+
+    const vars = [];
+    for (const src of [raw.kSimplifiedVariant, raw.kTraditionalVariant, raw.kCompatibilityVariant, raw.kZVariant, raw.kSpoofingVariant]) {
+      if (!src) continue;
+      for (const token of String(src).split(/[\s,;]+/)) {
+        const c = unihanCode(token);
+        if (c && c !== ch && isHan(c) && !vars.includes(c)) vars.push(c);
+      }
+    }
+    x.variants = vars.slice(0, 6);
+
+    const misc = [];
+    const add = (label, value) => {
+      const v = capFloat(value, 80);
+      if (v) misc.push([label, v]);
+    };
+    add('粤', raw.kCantonese);
+    add('日', [raw.kJapaneseOn, raw.kJapaneseKun].filter(Boolean).join(' / ') || raw.kJapanese);
+    add('韩', raw.kKorean);
+    add('越', raw.kVietnamese);
+    add('反切', raw.kFanqie);
+    x.misc = misc;
+  }
+  console.log(`[build-dict] Unihan ${uni.size} 个汉字`);
+}
+
+// ══════════════════════════ 3. 康熙字典（MIT 数据） ══════════════════════════
+
+function decodeXml(s) {
+  return s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/_x([0-9A-Fa-f]{4})_/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+}
+
+function cleanKangxi(text) {
+  let s = decodeXml(String(text || ''))
+    .replace(/[\u3000\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) return '';
+  // 去掉「【唐韻】…切」这类纯音韵引文的开头，优先保留带「又 / 義 / 謂 / 曰 / 从 / 象形」的正文
+  const first = s;
+  if (s.length > MAX_KANGXI_CHARS) {
+    let cut = s.slice(0, MAX_KANGXI_CHARS);
+    const stop = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('；'), cut.lastIndexOf(' '));
+    if (stop > Math.floor(MAX_KANGXI_CHARS * 0.55)) cut = cut.slice(0, stop + 1);
+    s = cut.trim() + '…';
+  }
+  return s || first.slice(0, 80);
+}
+
+console.log('[build-dict] 解析《康熙字典》xlsx…');
+const kangxi = new Map(); // char -> { radical, strokes, text }
+{
+  const zip = await JSZip.loadAsync(fs.readFileSync(KANGXI_SRC));
+  const ssXml = await zip.file('xl/sharedStrings.xml').async('string');
+  const ss = [];
+  for (const m of ssXml.matchAll(/<si>([\s\S]*?)<\/si>/g)) {
+    let t = '';
+    for (const tm of m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)) t += tm[1];
+    ss.push(decodeXml(t));
+  }
+  const sheet = await zip.file('xl/worksheets/sheet1.xml').async('string');
+  const rows = [];
+  for (const rm of sheet.matchAll(/<row[^>]*r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)) {
+    const cells = {};
+    for (const cm of rm[2].matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const v = (cm[3].match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+      const isStr = /t="s"/.test(cm[2]);
+      cells[cm[1]] = isStr ? ss[Number(v)] || '' : decodeXml(v || '');
+    }
+    rows.push(cells);
+  }
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const trad = String(r.A || '').trim();
+    const simp = String(r.B || trad).trim();
+    const radical = String(r.F || '').trim();
+    const strokes = Number(r.G) || 0;
+    const text = cleanKangxi(r.H || '');
+    if (!text) continue;
+    for (const ch of new Set([trad, simp])) {
+      if (!ch || !isHan(ch)) continue;
+      if (kangxi.has(ch)) continue;
+      kangxi.set(ch, { radical, strokes, text });
+    }
+  }
+  console.log(`[build-dict] 《康熙字典》${kangxi.size} 个字形有释义`);
+}
+
+// ══════════════════════════ 4. 合并单字 ══════════════════════════
+
+/** 中间结构（输出时压成紧凑数组） */
+const chars = new Map();
+
+function ensureChar(ch) {
+  let c = chars.get(ch);
+  if (!c) {
+    c = {
+      char: ch,
+      readings: [],
+      radical: '',
+      strokes: 0,
+      structure: '',
+      senses: [],
+      en: '',
+      variants: [],
+      misc: [],
+      kangxi: '',
+    };
+    chars.set(ch, c);
+  }
+  return c;
+}
+
+// 4.1 新华字典 + 现代汉语词典单字（保留原有现代释义质量）
 for (const item of wordData) {
   const ch = item.word;
-  if (!ch || !HAN.test(ch)) continue;
+  if (!isHan(ch)) continue;
   const text = String(item.explanation || '');
   if (!text.trim()) continue;
-
   const modern = modernChars.get(ch);
   let readings = [];
   let senses = [];
-  const hasModern = !!(modern && modern.senses.length);
-  if (hasModern) {
+  if (modern && modern.senses.length) {
     readings = modern.pinyin
       .split(' / ')
       .map((s) => s.trim().toLowerCase())
@@ -342,58 +561,94 @@ for (const item of wordData) {
   }
   if (readings.length === 0) {
     readings = extractReadings(text, ch, item.pinyin);
-    // 新华字典的正文顺序不一定把常用音放前面，用字条 pinyin 提到最前
-    const primary = String(item.pinyin || '').toLowerCase().replace(/ɡ/g, 'g').trim();
+    const primary = String(item.pinyin || '')
+      .toLowerCase()
+      .replace(/ɡ/g, 'g')
+      .trim();
     if (primary) {
       const i = readings.indexOf(primary);
       if (i > 0) {
         readings.splice(i, 1);
         readings.unshift(primary);
-      } else if (i < 0) {
-        readings.unshift(primary);
-      }
+      } else if (i < 0) readings.unshift(primary);
     }
   }
   if (senses.length === 0) senses = extractSenses(text, ch);
   if (senses.length === 0) continue;
+  const c = ensureChar(ch);
+  c.readings = [...new Set(readings)].slice(0, 5);
+  c.radical = String(item.radicals || '');
+  c.strokes = Number(item.strokes) || 0;
+  c.senses = senses.slice(0, MAX_SENSES);
+}
 
-  chars[ch] = [
-    [...new Set(readings)].slice(0, 5).join('|'),
-    String(item.radicals || ''),
-    Number(item.strokes) || 0,
-    '',
-    senses.join('\n'),
+// 4.2 合并 Unihan（所有 10 万+ 汉字：补读音/部首/笔画/英文释义/关联字形/多语言读音）
+for (const [ch, u] of uni) {
+  if (!isHan(ch)) continue;
+  const c = ensureChar(ch);
+  if (!c.readings.length && u.readings.length) c.readings = u.readings;
+  if (!c.radical && u.radical) c.radical = u.radical;
+  // 笔画以 Unihan 为准（新华字条偶有错笔，如「龘」标成 6 画）
+  if (u.strokes) c.strokes = u.strokes;
+  if (!c.en && u.en) c.en = u.en;
+  if (u.variants.length) c.variants = [...new Set([...c.variants, ...u.variants])].slice(0, 6);
+  if (u.misc.length) c.misc = u.misc;
+}
+
+// 4.3 合并《康熙字典》：现代释义缺失时补古典释义 + 部首/笔画
+for (const [ch, k] of kangxi) {
+  if (!isHan(ch)) continue;
+  const c = ensureChar(ch);
+  if (!c.radical && k.radical) c.radical = k.radical;
+  if (!c.strokes && k.strokes) c.strokes = k.strokes;
+  if (!c.senses.length && k.text && !c.kangxi) c.kangxi = k.text;
+  // 康煕里有但 Unihan 未注音的极小可能：读音留空，前端用反切/提示兜底
+}
+
+// 4.4 常见但不在以上数据里的 〇
+if (!chars.has('〇')) {
+  const c = ensureChar('〇');
+  c.readings = ['líng'];
+  c.radical = '一';
+  c.strokes = 1;
+  c.senses = ['同「零」，数目的空位；也表示没有。'];
+}
+
+// 4.5 组装紧凑 JSON
+function charTuple(c) {
+  const arr = [
+    c.readings.join('|'),
+    c.radical || '',
+    c.strokes || 0,
+    c.structure || '',
+    c.senses.join('\n'),
   ];
-  charCount += 1;
+  while (arr.length < 9) arr.push('');
+  arr[5] = c.en || '';
+  arr[6] = c.variants.join('|');
+  arr[7] = c.misc.map(([k, v]) => `${k}:${v}`).join('|');
+  arr[8] = c.kangxi || '';
+  while (arr.length > 5 && !arr[arr.length - 1]) arr.pop();
+  return arr;
 }
 
-// ── 词语 ──────────────────────────────────────────────────
+// ══════════════════════════ 5. 词语 ══════════════════════════
 
+console.log('[build-dict] 生成词语表…');
 const candidates = [];
-if (modernData) {
-  for (const item of modernData) {
-    const w = item.word;
-    if (!w || w.length < 2 || w.length > 8) continue;
-    if (![...w].every((c) => HAN.test(c))) continue;
-    const def = String(item.explanation || '').trim();
-    if (!def) continue;
-    const f = freq.get(w) ?? 0;
-    if (freq.size > 0 && f <= 0) continue;
-    candidates.push({ w, def, pinyin: String(item.pinyin || ''), f });
-  }
-} else {
-  for (const item of ciData) {
-    const w = item.ci;
-    if (!w || w.length < 2 || w.length > 4) continue;
-    if (![...w].every((c) => HAN.test(c))) continue;
-    const def = String(item.explanation || '').trim();
-    if (!def) continue;
-    const f = freq.get(w) ?? 0;
-    if (freq.size > 0 && f <= 0) continue;
-    candidates.push({ w, def, pinyin: '', f });
-  }
+for (const item of modernData) {
+  const w = item.word;
+  if (!w || w.length < 2 || w.length > 8) continue;
+  if (![...w].every((c) => isHan(c))) continue;
+  const def = String(item.explanation || '').trim();
+  if (!def) continue;
+  candidates.push({
+    w,
+    def,
+    pinyin: String(item.pinyin || ''),
+    f: freq.get(w) ?? 0,
+  });
 }
-
 candidates.sort((a, b) => {
   if (b.f - a.f) return b.f - a.f;
   if (a.w.length - b.w.length) return a.w.length - b.w.length;
@@ -411,26 +666,57 @@ for (const item of candidates) {
     .slice(0, 3);
   if (!lines.length) continue;
   let text = lines.join('\n');
-  if (text.length > MAX_WORD_CHARS) {
-    text = `${text.slice(0, MAX_WORD_CHARS)}…`;
-  }
+  if (text.length > MAX_WORD_CHARS) text = `${text.slice(0, MAX_WORD_CHARS)}…`;
   words[item.w] = [item.pinyin, text];
   wordCount += 1;
 }
 
-// ── 输出 ──────────────────────────────────────────────────
+// ══════════════════════════ 6. 输出 ══════════════════════════
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
-const payload = { v: 1, chars, words };
+const charsOut = {};
+for (const [ch, c] of chars) charsOut[ch] = charTuple(c);
+const payload = { v: 2, chars: charsOut, words };
 const json = JSON.stringify(payload);
 fs.writeFileSync(OUT, json, 'utf8');
+const gz = zlib.gzipSync(Buffer.from(json)).length;
+const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
 
-const mb = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
-console.log(`[build-dict] 单字 ${charCount} 个，词语 ${wordCount} 条`);
-console.log(`[build-dict] 输出 ${path.relative(ROOT, OUT)} · ${mb(Buffer.byteLength(json))}`);
+let withModern = 0;
+let withKangxi = 0;
+let withEn = 0;
+let withReading = 0;
+let withRadical = 0;
+let withStrokes = 0;
+let totalReadings = 0;
+for (const c of chars.values()) {
+  if (c.senses.length) withModern++;
+  if (c.kangxi) withKangxi++;
+  if (c.en) withEn++;
+  if (c.readings.length) withReading++;
+  if (c.radical) withRadical++;
+  if (c.strokes) withStrokes++;
+  totalReadings += c.readings.length;
+}
+
+console.log(`[build-dict] 汉字 ${chars.size} 个（现代释义 ${withModern} / 康熙释义 ${withKangxi} / 英文释义 ${withEn}）`);
+console.log(`[build-dict] 覆盖：有读音 ${withReading} · 有部首 ${withRadical} · 有笔画 ${withStrokes}`);
+console.log(`[build-dict] 词语 ${wordCount} 条`);
+console.log(`[build-dict] 输出 ${path.relative(ROOT, OUT)} · ${mb(Buffer.byteLength(json))}（gzip ${mb(gz)}）`);
 console.log(`[build-dict] 耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
-for (const sample of ['和', '的', '爨', '龟', '行', '魑']) {
-  if (chars[sample]) console.log(`  ${sample} [${chars[sample][0]}] ${chars[sample][4].slice(0, 60)}…`);
+for (const sample of ['和', '的', '爨', '龟', '行', '魑', '龘', '㐀', '𠮷', '𪚥']) {
+  const c = chars.get(sample);
+  if (!c) continue;
+  console.log(
+    `  ${sample} [${c.readings.join(' / ') || '—'}] 部首 ${c.radical || '—'} ${c.strokes || '—'}画 · ` +
+      `${(c.senses[0] || c.kangxi || c.en || '无释义').slice(0, 64)}`
+  );
 }
 if (words['认真']) console.log(`  认真 [${words['认真'][0]}] ${words['认真'][1].slice(0, 50)}`);
+
+}
+main().catch((err) => {
+  console.error('[build-dict] 失败：', err && err.stack ? err.stack : err);
+  process.exit(1);
+});

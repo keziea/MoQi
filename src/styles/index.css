@@ -38,10 +38,12 @@
   --hl-plum: rgba(140, 106, 164, 0.24);
   --hl-slate: rgba(110, 120, 140, 0.22);
 
-  --font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  /* 末尾补扩展区字体（SimSun-ExtB / MingLiU-ExtB 等），保证扩展 A–J 生僻字也能显示 */
+  --font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun",
+    "SimSun-ExtB", "MingLiU-ExtB", "Noto Serif CJK SC", "Noto Serif SC", serif;
   --font-sans: "MiSans", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
-    "Segoe UI", sans-serif;
-  --font-kai: "KaiTi", "STKaiti", "Kaiti SC", "FangSong", serif;
+    "Segoe UI", "SimSun-ExtB", "MingLiU-ExtB", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  --font-kai: "KaiTi", "STKaiti", "Kaiti SC", "FangSong", "SimSun-ExtB", "MingLiU-ExtB", serif;
 
   --r-sm: 8px;
   --r-md: 12px;

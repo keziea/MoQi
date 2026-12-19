@@ -12,17 +12,17 @@
 <br />
 
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-Setup.exe" title="下载安装版 v0.10.1（.exe，约 78MB）">
-    <img src="docs/assets/download-installer.png?v=0.10.1" width="420" alt="下载安装版 v0.10.1 · Windows 安装包 · 约 78MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.11.0/Moqi-0.11.0-Setup.exe" title="下载安装版 v0.11.0（.exe，约 82MB）">
+    <img src="docs/assets/download-installer.png?v=0.11.0" width="420" alt="下载安装版 v0.11.0 · Windows 安装包 · 约 82MB" />
   </a>
 </p>
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-portable.7z" title="下载绿色版 v0.10.1（.7z 压缩包，免安装，约 74MB）">
-    <img src="docs/assets/download-portable.png?v=0.10.1" width="420" alt="下载绿色版 v0.10.1 · 7z 压缩包 · 免安装 · 约 74MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.11.0/Moqi-0.11.0-portable.7z" title="下载绿色版 v0.11.0（.7z 压缩包，免安装，约 77MB）">
+    <img src="docs/assets/download-portable.png?v=0.11.0" width="420" alt="下载绿色版 v0.11.0 · 7z 压缩包 · 免安装 · 约 77MB" />
   </a>
 </p>
 
-**点一下，直接下载最新版 v0.10.1** · Windows 10 / 11（x64）
+**点一下，直接下载最新版 v0.11.0** · Windows 10 / 11（x64）
 
 <sub>安装版：双击安装，推荐　·　绿色版：7z 压缩包，解压即用，不用安装</sub>
 
@@ -36,7 +36,7 @@
 
 **GitHub** · https://github.com/keziea/MoQi 　|　 **Gitee** · https://gitee.com/azs_A/MoQi
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.1" alt="墨栖工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.11.0" alt="墨栖工作台" width="100%" />
 
 </div>
 
@@ -62,10 +62,24 @@
 | ❌ 不是云阅读 | 没有账号、没有同步、没有遥测。断网照常用 |
 | ❌ 不是格式转换器 | 只负责读，不改你的原文件 |
 | ❌ 不是全平台 | 目前只有 Windows（10 / 11，x64） |
+| ❌ 不是离线翻译机 | 内置离线全字库词典（10.3 万汉字 / 5.4 万词语，含英文对译）；整句多语种离线翻译需要数百 MB–GB 级语言模型，当前安装包不包含（详见 `src/assets/dict/README.md`） |
 
 ---
 
-## 最新改动 · v0.10.1（2026-12-19）
+## 最新改动 · v0.11.0（2026-12-19）
+
+> 一句话：**字典从 1.48 万字扩到 10.3 万字、词条从 2.5 万扩到 5.4 万；生僻字和扩展区汉字都点得中、显示得出、查得到。**
+
+- **全字库离线词典**：`dict.json` 升级 v2，收录 **103,000 个汉字**（Unicode 扩展 A–J 全覆盖，旧版 14,809 → 新增 88,191）与 **54,410 条词语**（旧版 25,000 → 新增 29,410）；数据来自 Unihan、MIT 许可的《康熙字典》数据集、新华字典、现代汉语词典。
+- **每个字都有可看的信息**：44,368 字有普通话读音；102,933 字有部首、103,000 字有笔画；14,810 字现代汉语释义 + 35,491 字《康熙字典》释义 + 23,310 字 Unihan 英文释义；15,078 字带关联字形（繁简 / 异体 / 形近），63,083 字带粤 / 日 / 韩 / 越读音或反切。
+- **生僻字能点中、能显示**：修复扩展区汉字（UTF-16 代理对）点击命中的偏移 bug，`𬭚`、`𪚥`、`𰻞` 这类字不再误命中下一个字；正文与字词卡字体栈补 `SimSun-ExtB` / `MingLiU-ExtB`，扩展 B 以后的字也能正常显示。
+- **字词卡升级**：展示 部首 / 笔画 / Unicode 码位；缺现代释义时给出《康熙字典》原文摘要、Unihan 英文释义；新增「其他读音」（粤语 / 日语 / 韩语 / 越南语 / 反切）与可点击的「关联字形」；极少数无释义字给明确说明而不是“暂未收录”；以前漏收的常用词（如「鲸鱼」「姥爷」「思乡」）现在可查。
+- **可重建、可回归**：新增 `scripts/fetch-dict-sources.js`、重写 `scripts/build-dict.js`、新增 `scripts/verify-dict-upgrade.js`（数据 20 项 + UI/词语 15 项全过）；首次查字约 0.5 秒（17MB 分块按需加载，之后即点即出）。
+- **关于离线多语种翻译**：整句离线神经翻译需要 300MB–2GB 级模型，超出 100MB 安装包和纯本地轻量约束，本版没有塞半成品；先把离线字典做到全字覆盖，生僻字提供 Unihan 英文对译，其他语言读音一并展示。
+
+> 安装包与绿色版已构建到 v0.11.0。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
+
+## 上一版 · v0.10.1（2026-12-19）
 
 > 一句话：**点段落只开操作坞，标记由你说了算——「读到这」能标，「取消标记」能真取消，取消后马上能再标。**
 
@@ -79,7 +93,7 @@
 
 > 安装包与绿色版已构建到 v0.10.1。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
 
-## 上一版 · v0.10.0（2026-12-19）
+## 更早 · v0.10.0（2026-12-19）
 
 > 一句话：**回到上次那一页、点一下就看得到；多大的书都秒开、翻页跟手；整界面换成更舒服的纸墨装帧。**
 
@@ -217,7 +231,7 @@
 
 左侧五个入口，首页有今日目标环、继续阅读、连续阅读天数、最近笔记和书架一角。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.1" alt="工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.11.0" alt="工作台" width="100%" />
 
 ### 书架：同一本书的多个版本，合并成一张卡
 
@@ -229,7 +243,7 @@
 
 版心只占屏幕一半，一行 33 字，首行缩进两格、两端对齐。底部是「第 N / M 页」，不是无尽的滚动条。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.10.1" alt="正文" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.11.0" alt="正文" width="100%" />
 
 ### 目录：严格按原书层级
 
@@ -269,6 +283,11 @@
 - **自动续读**：翻页或滚动时悄悄记住位置，关掉再开精确回到同一段
 - **「读到此处」标记**：点段落打开操作坞 → 点「读到这」，左侧出现书签和竖线；翻页后底栏/下方浮出「标记在《第 3 章》· 回到那里」，点一下跳回
 
+### 查字查词
+离线全字库词典：**10.3 万汉字 + 5.4 万词语**。点段落 →「查字」再点任意汉字，或划词「查词」；拼音、部首、笔画、Unicode 码位、现代释义 /《康熙字典》/ Unihan 英文对译、其他语言读音与可点击的关联字形都在一张卡里；生字本随「我的数据」一起备份。
+
+<img src="docs/screenshots/10-dict-rare.png" alt="全字库字词卡：扩展 A 汉字「㐀」的康熙释义、英文释义、粤日读音" width="640" />
+
 ### 划一句，写一句
 选中任意文字（可跨段落）浮出四色高亮和「写笔记」；笔记面板按颜色筛选、点击回原文、一键复制全部笔记、导出 Markdown。
 
@@ -291,7 +310,7 @@
 
 ### 下载
 
-> **当前版本 v0.10.1** · Windows 10 / 11（x64）· 安装版约 78MB / 绿色版约 74MB
+> **当前版本 v0.11.0** · Windows 10 / 11（x64）· 安装版约 82MB / 绿色版约 77MB
 >
 > **页面最顶上那两个大按钮，点一下就是直接下载最新版**：左边安装版（.exe），右边绿色版（.7z 压缩包）。
 >
@@ -302,15 +321,15 @@
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.1](https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-Setup.exe)** |
-| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.1](https://gitee.com/azs_A/MoQi/releases/download/v0.10.1/Moqi-0.10.1-portable.7z)** |
+| **安装版**　约 82MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.11.0](https://gitee.com/azs_A/MoQi/releases/download/v0.11.0/Moqi-0.11.0-Setup.exe)** |
+| **绿色版**　约 77MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.11.0](https://gitee.com/azs_A/MoQi/releases/download/v0.11.0/Moqi-0.11.0-portable.7z)** |
 
 **🌍 国外用户（GitHub）**
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.1](https://github.com/keziea/MoQi/releases/download/v0.10.1/Moqi-0.10.1-Setup.exe)** |
-| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.1](https://github.com/keziea/MoQi/releases/download/v0.10.1/Moqi-0.10.1-portable.7z)** |
+| **安装版**　约 82MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.11.0](https://github.com/keziea/MoQi/releases/download/v0.11.0/Moqi-0.11.0-Setup.exe)** |
+| **绿色版**　约 77MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.11.0](https://github.com/keziea/MoQi/releases/download/v0.11.0/Moqi-0.11.0-portable.7z)** |
 
 > **安装版怎么装**：双击 → 选一个安装位置（例如 `D:\`，会自动建 `D:\MoQiReader`）→ 下一步。装完桌面有图标，以后从桌面打开。
 >
@@ -321,7 +340,7 @@
 **想下载源码？**
 
 - **Gitee 源码包（主分支，始终最新）**：https://gitee.com/azs_A/MoQi/repository/archive/main.zip
-- **Gitee 源码包（v0.10.1）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.10.1.zip
+- **Gitee 源码包（v0.11.0）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.11.0.zip
 - **GitHub 源码包**：https://github.com/keziea/MoQi/archive/refs/heads/main.zip
 - 也可以直接 `git clone https://gitee.com/azs_A/MoQi.git`
 

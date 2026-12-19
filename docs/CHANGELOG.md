@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-19 · v0.11.0 全字库离线词典与字词卡深度升级（新增 / 修复）
+
+### 新增 · 全字库词典 v2
+
+- 重写 `scripts/build-dict.js`（输出 v2，`src/assets/dict/dict.json` 16.2MB / gzip 6.36MB）：合并 chinese-xinhua、XDHYCD7th、jieba 词频、Unicode Unihan.zip、samsonhoi/kangxi-dictionary（MIT）与 214 康熙部首表。
+- 覆盖：汉字 **103,000**（旧 14,809，+88,191；基本区 + 扩展 A–J + 兼容表意文字）、词语 **54,410**（旧 25,000，+29,410）；读音 44,368、部首 102,933、笔画 103,000、现代释义 14,810、康熙释义 35,491、英文释义 23,310、关联字形 15,078、多语言读音/反切 63,083。
+- 新脚本 `scripts/fetch-dict-sources.js`（构建前下载数据源到临时目录 `moqi-dict-sources/`）；`src/assets/dict/README.md` 记录来源、许可、结构与「不做整句离线翻译」的说明。
+- `src/lib/dict.ts`：支持 v2 元组（读音/部首/笔画/结构/现代释义/英文/关联字形/其他读音/康熙）；`DictChar` 新增 `en`、`variants`、`misc`、`kangxi`、`codepoint`、`skeleton`；词表扩展到 2–5 字、索引 160；数据外汉字生成 Unicode 骨架兜底，不返回「暂未收录」错误。
+- `src/lib/textHit.ts`：扩展区汉字（UTF-16 代理对）点击命中修复——候选下标改为 base + [0,-1,-2,+1,+2]，避免光标落在低代理项/字后时跳过当前字误命中后一个字。
+- `src/components/reader/DictCard.tsx`：新增 扩展区/生僻字 徽标、Unicode 码位；缺现代释义时展示《康熙字典》/ Unihan 英文释义 / 明确兜底说明；新增「其他读音」标签组与可点击「关联字形」；组词/逐字沿用。
+- `src/styles/reader.css` + `src/styles/index.css`：字体栈补 `SimSun-ExtB`、`MingLiU-ExtB`、`Noto Serif/Sans CJK SC`；新增 `.dict-classic`、`.dict-en`、`.dict-misc-grid`、`.dict-variants`、`.dict-empty--rare`、`.dict-badge--soft`、`.dict-meta-code` 样式。
+- 新增 `scripts/verify-dict-upgrade.js`：数据 20 项 + UI/词语 15 项，覆盖 103,000 字 / 54,410 词、9 个代表生僻字、龘/㐀/𠮷/𪚥/䶮/𬭚/𰻞 逐字查、关联字形跳转、新增词「鲸鱼」查词；首次查字实测约 0.47s。
+
+### 说明 · 离线多语种翻译
+
+- 未内置整句离线翻译：可用模型 300MB–2GB 级，超出 100MB 安装包/纯本地轻量约束；字典内已含 Unihan 英文释义与粤/日/韩/越读音，详细取舍见 `src/assets/dict/README.md`。
+
+---
+
 ## 2026-12-19 · v0.10.1 标记交互修好、细节补全（修复 / 优化）
 
 ### 修复 · 段落标记（核心）
