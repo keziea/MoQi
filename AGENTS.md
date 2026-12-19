@@ -2,7 +2,7 @@
 
 > **任何人（包括 AI）接手本项目，只读这一个文件，就应当知道：这是什么、该读哪些文档、什么不能动、改了什么会牵连什么。**
 >
-> 最后更新：2026-12-19 · 版本 v0.12.0
+> 最后更新：2026-12-19 · 版本 v0.13.0
 
 ---
 
@@ -170,8 +170,9 @@ E:/VibeCoding/MoQi-main/MoQi-main/
 | 续读位置与标记 | ✅ v0.10.1 · `blockId + offset` 精确到页顶字符；点段落只开操作坞不自动标记，「读到这 / 取消标记」可反复切换且不关坞、不改位置；Ctrl+B 支持章标题页与操作坞目标；滚动模式「回到那里」按可见性显隐；回归 44 项 + 细节 16 项全过 |
 | 大文件性能 | ✅ v0.10 · 分段分页（≤80 块/6000 字）+ 离屏量页缓存 + 分段虚拟滚动；5.2MB 约 1s 出正文、15.7MB 约 4.4s 就绪、翻页 5–12ms；5MB 解码 1.4s→0.11s |
 | 视觉升级 | ✅ v0.10.1 · 四套主题新 token；工作台/书架/阅读页/导航/抽屉/操作坞统一纸墨装帧；操作坞「已标记」状态与暖色边框、让开标记外扩 18px、ResizeObserver 跟随重排；弹层键盘不穿透 |
-| 打包发布 | ✅ v0.12.0 安装包（89.0MB）与绿色版（约 83MB）已构建到 `release/`，上传 Gitee 发行版 #1480134（v0.12.0）：两个安装包 + 14 个离线翻译包分片 `tr-0.12.0-*.gzpart`（16 个附件合计 822.8 MiB，API 核对齐全、分片字节与 manifest 一致、下载链接 16/16 可达）；为腾 1GB 附件配额按 `--clean-old --keep-old=0` 清理全部旧附件（v0.11.0 及更早安装包，tag/源码/说明保留）；安装包瘦身：排其它平台 onnxruntime、onnxruntime-web、DirectML.dll、transformers 浏览器包，after-pack 替换 sharp/@img 为空壳；`npm test`、`check:version -- --assets`、端到端全部通过 |
-| README 顶部 | ✅ v0.12.0 · logo + 项目名 + 两个 420px 大下载按钮（`docs/assets/download-installer.png` / `download-portable.png`，点击直接下载 Gitee v0.12.0 安装包/绿色版）；源码包与历史版本说明在下载区；新增离线翻译截图 `docs/screenshots/11-translate.png` |
+| 安装与覆盖安装 | ✅ v0.13.0 · 安装页自动识别旧版：`MoqiDetectOldInstall` 读 `HKCU\Software\MoQi\Install` → `HKCU/HKLM\Software\<AppGUID>\InstallLocation` + 卸载项 `DisplayVersion` → `MoqiRootFromLocation` 还原根目录（去 `Program` 一层）→ 校验 `Program\墨栖.exe` 存在；检测到则标题「覆盖安装墨栖」、预填原根目录并提示保留 `Data`；改位置弹确认防数据孤立；`customInstall` 写自有指针、卸载清掉；`test:installer` 27 项全过 |
+| 打包发布 | ✅ v0.13.0 安装包（约 89MB）与绿色版（约 83MB）已构建到 `release/`；Gitee 发行版 v0.13.0 上传 16 个附件（Setup + portable + 14 个 `tr-0.13.0-*.gzpart`，合计 822.8 MiB），按 `--clean-old --keep-old=0` 清理 v0.12.0 旧附件；GitHub 合并旧镜像历史（v0.9.1 同内容）后推送 main + tag v0.13.0，发布 v0.13.0 Release 同样 16 个附件；安装包瘦身：排其它平台 onnxruntime、onnxruntime-web、DirectML.dll、transformers 浏览器包，after-pack 替换 sharp/@img 为空壳；`npm test`、`check:version -- --assets`、端到端全部通过 |
+| README 顶部 | ✅ v0.13.0 · logo + 项目名 + 两个 420px 大下载按钮（`docs/assets/download-installer.png` / `download-portable.png`，点击直接下载 Gitee v0.13.0 安装包/绿色版）；下载区含「装过旧版直接覆盖安装」说明；源码包与历史版本说明在下载区；离线翻译截图 `docs/screenshots/11-translate.png` |
 
 **已验证的关键指标（2026-11-27）**
 
@@ -218,7 +219,7 @@ E:/VibeCoding/MoQi-main/MoQi-main/
 | 位置 | 作用 | 是否进 Git |
 |---|---|---|
 | `src/` `electron/` `shared/` `docs/` `scripts/` `build/` | 真正的源码与文档 | 是 |
-| `release/` | 对外发布的安装版、7z 解压版与离线翻译包分片（当前 v0.12.0），作为 GitHub / Gitee Release 附件上传；**体积大，不入 Git** | 否 |
+| `release/` | 对外发布的安装版、7z 解压版与离线翻译包分片（当前 v0.13.0），作为 GitHub / Gitee Release 附件上传；**体积大，不入 Git** | 否 |
 | `translate-model/` | 离线翻译模型（NLLB-200，约 850MB，不入 Git）；由 `scripts/fetch-translate-model.js` 下载；`scripts/build-translate-pack.js` 把它切成分片放进 `release/translate-pack/` | 否 |
 | `_待删除/` | 清理缓冲区。删除一律**先移进来观察**，确认几天没问题再清空 | 否（`_待删除/` 已忽略） |
 | `out-*/` `dist/` `dist-electron/` | 构建中间产物，可随时用 `npm run build` / `npm run dist` 重新生成 | 否 |

@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-19 · v0.13.0 覆盖安装（自动识别旧版位置）+ 双仓库发布（新增 / 修改）
+
+### 新增 · 安装器覆盖安装
+
+- `build/installer.nsh` 安装页新增旧版识别：`MoqiDetectOldInstall` 依次读自有指针 `HKCU\Software\MoQi\Install`、electron-builder 安装记录 `HKCU/HKLM\Software\<AppGUID>\InstallLocation` 与卸载项 `DisplayVersion`；`MoqiRootFromLocation` 把 `<根>\Program` 还原为 `<根>`；`MoqiOldInstallValid` 确认目录里确实有 `Program\墨栖.exe` 或 `墨栖.exe`。
+- 检测到旧版时：标题改为「覆盖安装墨栖」，顶部说明显示版本号与原位置，安装位置输入框预填原 `MoQiReader` 根目录，目录框下方提示「将覆盖安装：Program 更新为新版，Data 原样保留。」。
+- 用户把位置改到别处时弹出确认框，说明新位置不会读取旧书和笔记、旧数据仍留在原位置 `Data`，选「否」可回改；点「是」才继续全新安装。
+- 新增 `!macro customInstall`：安装完成后把根目录、程序目录、版本号写入 `HKCU\Software\MoQi\Install`；卸载器 `customUnInstall` 清掉该键（旧版卸载器在覆盖安装的 `--updated` 模式下仍保留 `Data`）。
+- `scripts/gen-names.js` 用 UUID v5(`appId`, electron-builder 命名空间) 算出与 electron-builder 一致的 App GUID（`ad56980e-f1cf-5b28-88a0-67add999321c`），写入 `build/folder-names.nsh` 的 `MOQI_EB_INSTALL_KEY` / `MOQI_EB_UNINSTALL_KEY` / `MOQI_OWN_REG_KEY`（`/ifndef`，测试可覆盖）。
+- `scripts/test-installer-paths.js` / `.nsi`：扩到 **27 项**（新增 13 项覆盖安装识别与根目录推导，使用独立测试注册表键 `Software\MoQiTest\*`，不碰真实记录）。
+
+### 修改 · 发布与版本
+
+- 版本 0.13.0；离线翻译包分片按新版本重新生成 `tr-0.13.0-*.gzpart`（14 片，650.8 MiB），`shared/translatePack.ts` 的 `baseUrl`/`version` 指向 `v0.13.0`；从 v0.12.0 覆盖安装的用户 `Data/translate-model` 保留，无需重下。
+- `scripts/publish-github.js` 扩展为同时上传 14 个离线翻译包分片（读取 `release/translate-pack/manifest.json`）。
+- Gitee 发行版 v0.13.0 上传 16 个附件并按 `--clean-old --keep-old=0` 清理 v0.12.0 的 16 个旧附件；GitHub 合并旧镜像历史后推送 main + tag 并创建 v0.13.0 Release（16 个附件）。
+- README / AGENTS / docs 10 / docs 12 / 发布说明 / 下载按钮图 / 截图同步到 v0.13.0。
+
+---
+
 ## 2026-12-19 · v0.12.0 离线整句翻译 + 词典 v3（新增 / 修改 / 修复）
 
 ### 新增 · 离线多语种翻译（NLLB-200，202 语言）

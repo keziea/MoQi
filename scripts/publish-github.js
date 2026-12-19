@@ -25,6 +25,15 @@ const ASSETS = [
   path.join(ROOT, 'release', `Moqi-${version}-Setup.exe`),
   path.join(ROOT, 'release', `Moqi-${version}-portable.7z`),
 ];
+// v0.12+ 离线翻译包分片也随 Release 上传（GitHub 单附件上限 2GB，不分片也行，但与 Gitee 保持一致、同一份 manifest）
+const PACK_MANIFEST = path.join(ROOT, 'release', 'translate-pack', 'manifest.json');
+if (fs.existsSync(PACK_MANIFEST)) {
+  const manifest = JSON.parse(fs.readFileSync(PACK_MANIFEST, 'utf8'));
+  for (const a of manifest.assets || []) {
+    if (a.path && fs.existsSync(a.path)) ASSETS.push(a.path);
+    else if (a.path) console.warn(`  ⚠ 清单里的分片不存在，跳过：${a.path}`);
+  }
+}
 
 function token() {
   // 无 git 的环境（本机打包/上传）直接给 token；有 git 时仍可走凭据管理器
@@ -77,7 +86,7 @@ function api(method, urlPath, payload) {
   });
 }
 
-function upload(uploadUrl, file) {
+function uploadOnce(uploadUrl, file) {
   return new Promise((resolve, reject) => {
     const name = path.basename(file);
     const size = fs.statSync(file).size;
@@ -111,8 +120,24 @@ function upload(uploadUrl, file) {
       }
     );
     req.on('error', reject);
-    fs.createReadStream(file).pipe(req);
+    // 读流出错也要 reject，避免进程一直挂着
+    fs.createReadStream(file).on('error', reject).pipe(req);
   });
+}
+
+async function upload(uploadUrl, file) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await uploadOnce(uploadUrl, file);
+      return;
+    } catch (err) {
+      lastErr = err;
+      console.log(`  第 ${attempt} 次上传失败：${err.message}，3 秒后重试…`);
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+  throw lastErr;
 }
 
 (async () => {
@@ -145,6 +170,8 @@ function upload(uploadUrl, file) {
     console.log(`  已创建 Release #${release.id}`);
   }
 
+  console.log(`  待上传附件 ${ASSETS.length} 个，合计 ${(ASSETS.reduce((s, f) => s + fs.statSync(f).size, 0) / 1048576).toFixed(1)} MB`);
+
   const existing = new Set((release.assets ?? []).map((a) => a.name));
   for (const file of ASSETS) {
     const name = path.basename(file);
@@ -152,6 +179,7 @@ function upload(uploadUrl, file) {
       console.log(`  跳过（已存在同名附件）：${name}`);
       continue;
     }
+    console.log(`  上传 ${name}（${(fs.statSync(file).size / 1048576).toFixed(1)} MB）…`);
     await upload(release.upload_url, file);
   }
 

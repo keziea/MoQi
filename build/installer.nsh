@@ -13,6 +13,8 @@
 ;   · 选到 D:\Apps\MoQiReader → 不再套一层
 ;   · Data 固定；不写指针，不写 %APPDATA%；设置里也不能改。
 ;   · Program Files / Windows / 系统盘根一律拦截（数据要写在程序旁边，普通账户写不进去）。
+;   · 覆盖安装：安装页自动读回上次装的位置（注册表）并预填，提示保留 Data；
+;     用户改到别的位置时弹出确认，避免以为旧书和笔记会跟着过去。
 ;   · 升级只覆盖 Program，Data 不动；卸载默认保留 Data。
 ;
 ; 名字来自 build/folder-names.nsh（由 scripts/gen-names.js 生成）
@@ -28,7 +30,11 @@
 
 Var MoqiRootEdit
 Var MoqiRootWarn
+Var MoqiLine1
 Var MoqiFinalRoot
+; 已安装的旧版墨栖（覆盖安装用）：根目录（空 = 没装过）、版本号
+Var MoqiOldRoot
+Var MoqiOldVer
 
 ; ───────────────────── 页面注册 ─────────────────────
 
@@ -147,10 +153,86 @@ Function MoqiDirHasEntries
   FindClose $R3
 FunctionEnd
 
+; ═════════════════════ 覆盖安装：识别旧版装在哪 ═════════════════════
+
+; $R0 = 注册表里的 InstallLocation（如 E:\MoQiReader\Program）→ $R1 = 旧版软件根目录（E:\MoQiReader）
+; 末尾是 Program 就去掉一层；不是（老布局直接装在根里）就原样返回。
+Function MoqiRootFromLocation
+  StrCpy $0 "$R0"
+  Call MoqiNormalize
+  ${GetFileName} "$0" $1
+  ${If} $1 == "${PROGRAM_DIR_NAME}"
+    ${GetParent} "$0" $1
+    StrCpy $0 "$1"
+    Call MoqiNormalize
+  ${EndIf}
+  StrCpy $R1 "$0"
+FunctionEnd
+
+; $R0 = 候选根目录 → $R1 = "1"（确实是装过的墨栖：Program\墨栖.exe 或 根\墨栖.exe 在）/"0"
+Function MoqiOldInstallValid
+  StrCpy $R1 "0"
+  IfFileExists "$R0\${PROGRAM_DIR_NAME}\${PRODUCT_FILENAME}.exe" moqiOldValid
+  IfFileExists "$R0\${PRODUCT_FILENAME}.exe" moqiOldValid
+  Return
+moqiOldValid:
+  StrCpy $R1 "1"
+FunctionEnd
+
+; 找机器上已安装的旧版墨栖（覆盖安装用）。
+; 顺序：墨栖自己的指针 → electron-builder 当前用户安装记录 → 所有用户安装记录。
+; 出参：$R3 = 旧版根目录（空 = 没装过）；$R4 = 旧版版本号（可能为空）
+Function MoqiDetectOldInstall
+  StrCpy $R3 ""
+  StrCpy $R4 ""
+
+  ; 1) v0.13 起写入的指针
+  ReadRegStr $0 HKCU "${MOQI_OWN_REG_KEY}" "Root"
+  ${If} $0 != ""
+    ReadRegStr $2 HKCU "${MOQI_OWN_REG_KEY}" "Version"
+    Call MoqiNormalize
+    StrCpy $R0 "$0"
+    Call MoqiOldInstallValid
+    ${If} $R1 == "1"
+      StrCpy $R3 "$R0"
+      StrCpy $R4 "$2"
+      Return
+    ${EndIf}
+  ${EndIf}
+
+  ; 2) electron-builder 的安装记录（v0.13 之前的版本也会写）
+  ReadRegStr $0 HKCU "${MOQI_EB_INSTALL_KEY}" "InstallLocation"
+  ReadRegStr $2 HKCU "${MOQI_EB_UNINSTALL_KEY}" "DisplayVersion"
+  ${If} $0 == ""
+    ReadRegStr $0 HKLM "${MOQI_EB_INSTALL_KEY}" "InstallLocation"
+    ReadRegStr $2 HKLM "${MOQI_EB_UNINSTALL_KEY}" "DisplayVersion"
+  ${EndIf}
+  ${If} $0 == ""
+    Return
+  ${EndIf}
+
+  StrCpy $R0 "$0"
+  Call MoqiRootFromLocation
+  StrCpy $R0 "$R1"
+  Call MoqiOldInstallValid
+  ${If} $R1 == "1"
+    StrCpy $R3 "$R0"
+    StrCpy $R4 "$2"
+  ${EndIf}
+FunctionEnd
+
 ; ═════════════════════ 安装页：只选一个上级 ═════════════════════
 
 Function MoqiPathsPageCreate
-  !insertmacro MUI_HEADER_TEXT "选择安装位置" "墨栖会自动创建 MoQiReader，并在里面分好程序和数据。"
+  Call MoqiDetectOldInstall
+  StrCpy $MoqiOldRoot "$R3"
+  StrCpy $MoqiOldVer "$R4"
+
+  ${If} $MoqiOldRoot != ""
+    !insertmacro MUI_HEADER_TEXT "覆盖安装墨栖" "检测到已安装的墨栖，保留书、笔记和进度，只更新程序。"
+  ${Else}
+    !insertmacro MUI_HEADER_TEXT "选择安装位置" "墨栖会自动创建 MoQiReader，并在里面分好程序和数据。"
+  ${EndIf}
 
   nsDialogs::Create 1018
   Pop $0
@@ -161,7 +243,11 @@ Function MoqiPathsPageCreate
   ${NSD_CreateLabel} 0 0 100% 10u "安装位置（软件目录）"
   Pop $0
 
-  ${NSD_CreateDirRequest} 0 12u 77% 12u "$LOCALAPPDATA\Programs\${CONTAINER_DIR_NAME}"
+  ${If} $MoqiOldRoot != ""
+    ${NSD_CreateDirRequest} 0 12u 77% 12u "$MoqiOldRoot"
+  ${Else}
+    ${NSD_CreateDirRequest} 0 12u 77% 12u "$LOCALAPPDATA\Programs\${CONTAINER_DIR_NAME}"
+  ${EndIf}
   Pop $MoqiRootEdit
   ${NSD_OnChange} $MoqiRootEdit MoqiRefresh
 
@@ -169,13 +255,13 @@ Function MoqiPathsPageCreate
   Pop $0
   ${NSD_OnClick} $0 MoqiBrowse
 
-  ${NSD_CreateLabel} 0 28u 100% 14u "会自动创建两个文件夹：Program（程序本体）和 Data（书、笔记、备份、日志）。$\r$\n数据固定跟在软件目录里，以后整个 MoQiReader 文件夹一起搬即可。"
-  Pop $0
+  ${NSD_CreateLabel} 0 28u 100% 14u ""
+  Pop $MoqiLine1
 
   ${NSD_CreateLabel} 0 46u 100% 18u ""
   Pop $MoqiRootWarn
 
-  ${NSD_CreateLabel} 0 68u 100% 28u "安装位置必须可写：不要选 Program Files、Windows 或系统盘根。$\r$\n升级只覆盖 Program，Data 不会被删除；卸载默认也保留 Data。"
+  ${NSD_CreateLabel} 0 68u 100% 28u "安装位置必须可写：不要选 Program Files、Windows 或系统盘根。$\r$\n覆盖安装只更新 Program，Data 不会被删除；卸载默认也保留 Data。"
   Pop $0
 
   Call MoqiRefresh
@@ -193,6 +279,19 @@ Function MoqiRefresh
   Call MoqiJoinContainer
   StrCpy $MoqiFinalRoot "$2"
 
+  ; 顶部说明行：检测到旧版时改成覆盖安装说明
+  StrCpy $4 ""
+  ${If} $MoqiOldRoot != ""
+    StrCpy $4 "已检测到旧版墨栖"
+    ${If} $MoqiOldVer != ""
+      StrCpy $4 "$4 v$MoqiOldVer"
+    ${EndIf}
+    StrCpy $4 "$4（$MoqiOldRoot）。$\r$\n覆盖安装到原位置：只更新 Program，Data 里的书、笔记、进度和设置全部保留。"
+  ${Else}
+    StrCpy $4 "会自动创建两个文件夹：Program（程序本体）和 Data（书、笔记、备份、日志）。$\r$\n数据固定跟在软件目录里，以后整个 MoQiReader 文件夹一起搬即可。"
+  ${EndIf}
+  ${NSD_SetText} $MoqiLine1 "$4"
+
   StrCpy $3 ""
   StrCpy $R0 "$2"
   Call MoqiCheckPath
@@ -207,8 +306,14 @@ Function MoqiRefresh
   ${EndIf}
 
   ${If} $3 == ""
+    ; 旧版就在这个位置 → 覆盖安装
+    ${If} $MoqiOldRoot != ""
+    ${AndIf} $2 == "$MoqiOldRoot"
+      StrCpy $3 "将覆盖安装：Program 更新为新版，Data 原样保留。"
+      Goto moqiRefreshDone
+    ${EndIf}
     IfFileExists "$2\${PROGRAM_DIR_NAME}\${PRODUCT_FILENAME}.exe" 0 moqiCheckOld
-      StrCpy $3 "检测到已安装的墨栖，将更新 Program；Data 不动。"
+      StrCpy $3 "检测到已安装的墨栖，将覆盖安装：Program 更新为新版，Data 不动。"
       Goto moqiRefreshDone
   moqiCheckOld:
     IfFileExists "$2\${PRODUCT_FILENAME}.exe" 0 moqiCheckData
@@ -227,6 +332,8 @@ Function MoqiRefresh
     Call MoqiDirHasEntries
     ${If} $R2 == "1"
       StrCpy $3 "这个文件夹不是空的：如果里面是别的软件，请换一个上级目录。"
+    ${ElseIf} $MoqiOldRoot != ""
+      StrCpy $3 "这里不是旧版的位置：装到新位置不会读取旧书和笔记（要保留数据请改回 $MoqiOldRoot）。"
     ${EndIf}
   moqiRefreshDone:
   ${EndIf}
@@ -275,6 +382,14 @@ Function MoqiPathsPageLeave
     Abort
   ${EndIf}
 
+  ; 检测到旧版，但用户改了位置：确认，避免以为数据会跟着过去
+  ${If} $MoqiOldRoot != ""
+  ${AndIf} $MoqiFinalRoot != "$MoqiOldRoot"
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION "检测到旧版墨栖安装在：$\r$\n$MoqiOldRoot$\r$\n$\r$\n你选择了新位置：$\r$\n$MoqiFinalRoot$\r$\n$\r$\n装到新位置不会读取旧的书和笔记（旧数据仍留在 $MoqiOldRoot\${DATA_DIR_NAME}，旧版程序会被卸载）。$\r$\n$\r$\n想保留原来的书和笔记，请点「否」并改回原位置（覆盖安装）。$\r$\n确定要装到新位置吗？" IDYES moqiLeaveKeepNew
+    Abort
+  moqiLeaveKeepNew:
+  ${EndIf}
+
   ; 如果 Data 已经存在但不是墨栖数据，避免误覆盖
   IfFileExists "$MoqiFinalRoot\${DATA_DIR_NAME}\.moqi-data" moqiDataOk
   IfFileExists "$MoqiFinalRoot\${DATA_DIR_NAME}\library.json" moqiDataOk
@@ -308,6 +423,18 @@ moqiCreateFailed:
   MessageBox MB_ICONSTOP|MB_OK "无法在这里创建文件夹：$\r$\n$MoqiFinalRoot$\r$\n$\r$\n请换一个位置，或检查权限。"
   Abort
 FunctionEnd
+
+; electron-builder 在程序文件装完后调用：记下这次装在哪，下次装新版才能自动识别并覆盖安装。
+; 路径从 $INSTDIR 反推（静默安装没有走自定义页，$INSTDIR 也有值）。
+!macro customInstall
+  StrCpy $R0 "$INSTDIR"
+  Call MoqiRootFromLocation
+  StrCpy $0 "$R1"
+  Call MoqiNormalize
+  WriteRegStr HKCU "${MOQI_OWN_REG_KEY}" "Root" "$0"
+  WriteRegStr HKCU "${MOQI_OWN_REG_KEY}" "Program" "$INSTDIR"
+  WriteRegStr HKCU "${MOQI_OWN_REG_KEY}" "Version" "${VERSION}"
+!macroend
 
 !endif ; BUILD_UNINSTALLER
 
@@ -357,6 +484,8 @@ Function un.MoqiUnDataPageLeave
 FunctionEnd
 
 !macro customUnInstall
+  ; 程序已卸载：清掉「上次装在哪」的指针（Data 仍保留在原地，不会被删）
+  DeleteRegKey HKCU "${MOQI_OWN_REG_KEY}"
   ${If} $UnDataCheck == 1
     StrLen $0 "$UnDataRoot"
     ${If} $0 > 4

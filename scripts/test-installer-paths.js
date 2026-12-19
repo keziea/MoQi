@@ -68,6 +68,9 @@ function main() {
   execFileSync(OUT, ['/S'], { stdio: 'inherit' });
 
   const actual = parse(fs.readFileSync(RESULT, 'utf8'));
+  const temp = os.tmpdir().replace(/\\+$/, '');
+  const oldRoot = `${temp}\\moqi-old`;
+  const oldRoot2 = `${temp}\\moqi-old2`;
   const expected = {
     // 只选一个上级，自动补 MoQiReader
     join_drive: 'D:\\MoQiReader',
@@ -87,13 +90,33 @@ function main() {
     entries_empty_child: '1',
     entries_file: '1',
     entries_missing: '0',
+    // 覆盖安装：InstallLocation → 旧版根目录
+    loc_program: 'E:\\MoQiReader',
+    loc_program_slash: 'E:\\MoQiReader',
+    loc_root: 'D:\\Apps\\MoQiReader',
+    loc_parent: 'D:\\Apps',
+    // 覆盖安装：识别旧版装在哪
+    old_none: '[]',
+    old_none_ver: '[]',
+    old_eb_root: oldRoot,
+    old_eb_ver: '0.12.0',
+    old_stale: '[]',
+    old_own_root: oldRoot2,
+    old_own_ver: '0.13.0',
+    old_fallback_root: oldRoot,
+    old_fallback_ver: '0.12.0',
   };
 
   let pass = 0;
   let fail = 0;
   for (const [key, want] of Object.entries(expected)) {
     const got = actual[key];
-    if (got === want) {
+    // Windows 路径大小写不敏感（TEMP 可能是 Temp）
+    const same =
+      key.startsWith('old_') || key.startsWith('loc_')
+        ? (got ?? '').toLowerCase() === want.toLowerCase()
+        : got === want;
+    if (same) {
       pass += 1;
       console.log(`  ✓ ${key} = ${got}`);
     } else {

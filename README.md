@@ -12,17 +12,17 @@
 <br />
 
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.12.0/Moqi-0.12.0-Setup.exe" title="下载安装版 v0.12.0（.exe，约 89MB）">
-    <img src="docs/assets/download-installer.png?v=0.12.0" width="420" alt="下载安装版 v0.12.0 · Windows 安装包 · 约 89MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-Setup.exe" title="下载安装版 v0.13.0（.exe，约 89MB）">
+    <img src="docs/assets/download-installer.png?v=0.13.0" width="420" alt="下载安装版 v0.13.0 · Windows 安装包 · 约 89MB" />
   </a>
 </p>
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.12.0/Moqi-0.12.0-portable.7z" title="下载绿色版 v0.12.0（.7z 压缩包，免安装，约 83MB）">
-    <img src="docs/assets/download-portable.png?v=0.12.0" width="420" alt="下载绿色版 v0.12.0 · 7z 压缩包 · 免安装 · 约 83MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-portable.7z" title="下载绿色版 v0.13.0（.7z 压缩包，免安装，约 83MB）">
+    <img src="docs/assets/download-portable.png?v=0.13.0" width="420" alt="下载绿色版 v0.13.0 · 7z 压缩包 · 免安装 · 约 83MB" />
   </a>
 </p>
 
-**点一下，直接下载最新版 v0.12.0** · Windows 10 / 11（x64）
+**点一下，直接下载最新版 v0.13.0** · Windows 10 / 11（x64）
 
 <sub>安装版：双击安装，推荐　·　绿色版：7z 压缩包，解压即用，不用安装</sub>
 
@@ -36,7 +36,7 @@
 
 **GitHub** · https://github.com/keziea/MoQi 　|　 **Gitee** · https://gitee.com/azs_A/MoQi
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.12.0" alt="墨栖工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.13.0" alt="墨栖工作台" width="100%" />
 
 </div>
 
@@ -66,7 +66,19 @@
 
 ---
 
-## 最新改动 · v0.12.0（2026-12-19）
+## 最新改动 · v0.13.0（2026-12-19）
+
+> 一句话：**新版的安装包能直接覆盖安装：自动认出旧版装在哪、预填原位置，一点「安装」就原地升级，书、笔记、进度和已装好的离线翻译包全部原样保留；同时把 v0.13.0 发到了 GitHub。**
+
+- **覆盖安装（新功能）**：运行新版安装包时，安装器会从系统注册表读回上次的安装位置（例如 `E:\MoQiReader`），**直接预填并提示「已检测到旧版墨栖 v0.10.1，将覆盖安装到原位置，只更新 Program，Data 里的书、笔记、进度和设置全部保留」**——不需要先卸载旧版，也不用记得以前装在了哪个盘。
+- **装到别处会先提醒**：如果你在安装页把位置改到新文件夹，会弹出确认框说明「装到新位置不会读取旧书和笔记，旧数据仍留在原位置的 Data 里」，防止一不小心书库「消失」；点「否」回到安装页即可改回原位置覆盖安装。
+- **不误报、也不丢数据**：注册表里指向的文件夹如果没有墨栖程序（例如旧版早已卸载），不会显示成「已检测到旧版」；覆盖安装时旧版程序由安装器自动静默清掉、只换 `Program`，`Data` 文件夹（含离线翻译模型）一动不动；卸载后还会清掉位置记录。
+- **双仓库发布**：`Moqi-0.13.0-Setup.exe`（约 89MB）、`Moqi-0.13.0-portable.7z`（约 83MB）和 14 个离线翻译包分片（`tr-0.13.0-*.gzpart`，合计 650.8MB）在 [Gitee](https://gitee.com/azs_A/MoQi/releases/tag/v0.13.0) 与 [GitHub](https://github.com/keziea/MoQi/releases/tag/v0.13.0) 同步发布。
+- **回归**：`test:installer` 扩到 27 项（新增旧版位置识别、覆盖安装指针优先/回退、失效记录忽略等）全部通过；`npm test`、`check:version -- --assets` 全绿。
+
+> 安装包与绿色版已构建到 v0.13.0。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
+
+## 上一版 · v0.12.0（2026-12-19）
 
 > 一句话：**断网也能把 200 多种外文整句译成中文；字典补上 2.6 万条成语、拆字和 700 多个漏读音的词，词典词条到 8.1 万。**
 
@@ -79,7 +91,7 @@
 
 > 安装包与绿色版已构建到 v0.12.0。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
 
-## 上一版 · v0.11.0（2026-12-19）
+## 更早 · v0.11.0（2026-12-19）
 
 > 一句话：**字典从 1.48 万字扩到 10.3 万字、词条从 2.5 万扩到 5.4 万；生僻字和扩展区汉字都点得中、显示得出、查得到。**
 
@@ -244,7 +256,7 @@
 
 左侧五个入口，首页有今日目标环、继续阅读、连续阅读天数、最近笔记和书架一角。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.12.0" alt="工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.13.0" alt="工作台" width="100%" />
 
 ### 书架：同一本书的多个版本，合并成一张卡
 
@@ -256,7 +268,7 @@
 
 版心只占屏幕一半，一行 33 字，首行缩进两格、两端对齐。底部是「第 N / M 页」，不是无尽的滚动条。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.12.0" alt="正文" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.13.0" alt="正文" width="100%" />
 
 ### 目录：严格按原书层级
 
@@ -328,7 +340,7 @@
 
 ### 下载
 
-> **当前版本 v0.12.0** · Windows 10 / 11（x64）· 安装版约 89MB / 绿色版约 83MB
+> **当前版本 v0.13.0** · Windows 10 / 11（x64）· 安装版约 89MB / 绿色版约 83MB
 >
 > **页面最顶上那两个大按钮，点一下就是直接下载最新版**：左边安装版（.exe），右边绿色版（.7z 压缩包）。
 >
@@ -339,17 +351,19 @@
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.12.0](https://gitee.com/azs_A/MoQi/releases/download/v0.12.0/Moqi-0.12.0-Setup.exe)** |
-| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.12.0](https://gitee.com/azs_A/MoQi/releases/download/v0.12.0/Moqi-0.12.0-portable.7z)** |
+| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.13.0](https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-Setup.exe)** |
+| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.13.0](https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-portable.7z)** |
 
 **🌍 国外用户（GitHub）**
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.12.0](https://github.com/keziea/MoQi/releases/download/v0.12.0/Moqi-0.12.0-Setup.exe)** |
-| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.12.0](https://github.com/keziea/MoQi/releases/download/v0.12.0/Moqi-0.12.0-portable.7z)** |
+| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.13.0](https://github.com/keziea/MoQi/releases/download/v0.13.0/Moqi-0.13.0-Setup.exe)** |
+| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.13.0](https://github.com/keziea/MoQi/releases/download/v0.13.0/Moqi-0.13.0-portable.7z)** |
 
 > **安装版怎么装**：双击 → 选一个安装位置（例如 `D:\`，会自动建 `D:\MoQiReader`）→ 下一步。装完桌面有图标，以后从桌面打开。
+>
+> **装过旧版？直接覆盖安装**：运行新版安装包即可——安装器会自动认出上次装在哪（如 `E:\MoQiReader`）并预填原位置，点下一步、安装就完成升级；书、笔记、进度和已装好的离线翻译包都在 `Data` 里，原样保留。不需要先卸载旧版。
 >
 > **绿色版怎么用**：用 WinRAR / 7-Zip / Bandizip 解压 → 双击根目录的 `启动墨栖.cmd`，或进 `Program` 双击「墨栖.exe」。压缩包根目录就是 `MoQiReader`，整个文件夹可以搬到 D 盘、U 盘。
 >
@@ -358,11 +372,11 @@
 **想下载源码？**
 
 - **Gitee 源码包（主分支，始终最新）**：https://gitee.com/azs_A/MoQi/repository/archive/main.zip
-- **Gitee 源码包（v0.12.0）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.12.0.zip
+- **Gitee 源码包（v0.13.0）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.13.0.zip
 - **GitHub 源码包**：https://github.com/keziea/MoQi/archive/refs/heads/main.zip
 - 也可以直接 `git clone https://gitee.com/azs_A/MoQi.git`
 
-**想看历史版本？** 各版本的改动说明在下面的更新记录里；Gitee 每个仓库的发行版附件总容量上限为 1GB，v0.12.0 的离线翻译包分片（约 651MB）加上两个安装包已占 822.8MB，因此 Gitee 上只保留当前这一版的安装包，更早版本的安装包请看 [GitHub Releases](https://github.com/keziea/MoQi/releases)（所有版本的 tag、源码包与更新说明仍保留在 Gitee）。
+**想看历史版本？** 各版本的改动说明在下面的更新记录里；Gitee 每个仓库的发行版附件总容量上限为 1GB，v0.13.0 的离线翻译包分片（约 651MB）加上两个安装包已占 822.8MB，因此 Gitee 上只保留当前这一版的安装包。更早版本里 v0.9.1 及之前的安装包仍可在 [GitHub Releases](https://github.com/keziea/MoQi/releases) 下载；v0.10.0–v0.12.0 的安装包因附件配额已清理，不再提供下载，但它们的源码、tag 与更新说明都保留在 Gitee 上，可以自行从源码构建。
 
 ### 第一次用，三步就会
 
