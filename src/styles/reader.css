@@ -446,6 +446,28 @@
   transition: color var(--dur-base) var(--ease-out);
 }
 
+/* v0.10 离屏测量层：与正文同宽同高，只用于量其它段的页数 */
+.reader-page-measure {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  contain: strict;
+}
+
+/* v0.10 滚动虚拟化：分段容器之间的章间过渡（仅非续段） */
+.reader-scroll .reader-seg + .reader-seg[data-cont="0"] {
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  margin-top: 4em;
+  padding-top: 4em;
+}
+.reader-scroll .reader-seg + .reader-seg[data-cont="0"] > .chapter-block > .chapter-title:first-child {
+  margin-top: 0;
+}
+
 /* 翻页只做透明度提示，不位移、不缩放 —— 位移会让整页文字发虚 */
 .reader-page-clip.page-turn {
   animation: pageIn 160ms var(--ease-out);
@@ -489,7 +511,8 @@
   break-before: column;
 }
 
-.reader-page-flow .chapter-block + .chapter-block:not([data-level="1"]) .chapter-title::before {
+.reader-page-flow .chapter-block + .chapter-block:not([data-level="1"]) .chapter-title::before,
+.reader-page-flow .chapter-block[data-sep="1"] .chapter-title::before {
   content: "";
   display: block;
   width: 40px;
@@ -3192,4 +3215,354 @@
 .reader-finish-hint .reader-finish-dismiss:hover {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   v0.10 视觉升级 · 阅读页
+   纸面更亮、墨色更沉、标题与标记更有存在感、底栏更轻盈
+   ══════════════════════════════════════════════════════════════ */
+
+.reader-root {
+  background:
+    radial-gradient(1100px 620px at 50% -12%, color-mix(in srgb, var(--surface) 66%, transparent), transparent 64%),
+    var(--bg-reader);
+}
+
+/* 顶栏：纯色不透明，标题更清晰 */
+.app-bar {
+  padding-left: 10px;
+  padding-right: 12px;
+  background: color-mix(in srgb, var(--bg-reader) 92%, var(--surface));
+}
+.app-bar .icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.app-bar .min-w-0.flex-1 > div:first-child {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.app-bar .min-w-0.flex-1 > div:last-child {
+  margin-top: 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  opacity: 0.86;
+}
+
+/* 正文：标题、段落与标记 */
+.chapter-title {
+  font-family: var(--font-serif);
+  font-size: calc(var(--reader-size) * 1.32);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.45;
+  margin: 0 0 2.1em;
+  padding-top: 0.1em;
+  color: var(--text);
+}
+.chapter-title::after {
+  content: '';
+  display: block;
+  width: 34px;
+  height: 2px;
+  margin: 18px auto 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.72;
+}
+.reader-body {
+  color: var(--text);
+}
+.reader-body em {
+  text-emphasis-color: var(--accent);
+}
+.blk {
+  transition: background-color 260ms var(--ease-out), box-shadow 260ms var(--ease-out), color 160ms linear;
+}
+.blk-p {
+  margin-bottom: calc(var(--reader-para-gap) * 1.02);
+}
+.blk-quote {
+  border-left-color: color-mix(in srgb, var(--accent) 42%, var(--line-strong));
+  color: var(--text-secondary);
+  padding-left: 1.25em;
+}
+.blk-h2,
+.blk-h3,
+.blk-h4 {
+  letter-spacing: 0.03em;
+}
+.blk-img img {
+  border-radius: 8px;
+  box-shadow: 0 10px 26px -18px rgba(43, 38, 32, 0.4);
+}
+
+/* 「读到此处」：更明显的淡金底 + 细描边 + 粗竖线 + 书签 */
+.blk.marked,
+.reader-page-flow .blk.marked {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    color-mix(in srgb, var(--accent) 10%, transparent) 72%,
+    color-mix(in srgb, var(--accent) 6%, transparent)
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.blk.marked {
+  border-radius: 9px;
+}
+.mark-bar {
+  width: 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, var(--gold)), var(--accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.mark-pin {
+  width: 14px;
+  height: 18px;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--accent) 32%, transparent));
+}
+
+/* 分页：翻页只用透明度，不位移 */
+.reader-page-clip.is-ready {
+  transition: opacity 180ms var(--ease-out);
+}
+.reader-page-clip.page-turn {
+  animation: pageIn 150ms var(--ease-out);
+}
+
+/* 底栏：页码胶囊 + 轻量控件 */
+.reader-footer {
+  background: color-mix(in srgb, var(--bg-reader) 88%, var(--surface));
+}
+.reader-footer[data-bordered="true"] {
+  border-top-color: color-mix(in srgb, var(--line) 78%, transparent);
+}
+.reader-footer-row {
+  gap: 16px;
+  padding: 0 20px;
+}
+.reader-pager {
+  gap: 4px;
+}
+.reader-page-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+.reader-page-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.reader-page-label {
+  min-width: 128px;
+  height: 32px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  font-size: 11px;
+  line-height: 1;
+}
+.reader-page-num {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.reader-page-total {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.reader-page-lbl {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+.reader-chapter {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+.reader-chapter::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 1px;
+  margin-right: 9px;
+  vertical-align: middle;
+  background: var(--accent);
+  opacity: 0.55;
+}
+.reader-meta-pct {
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.reader-timer {
+  height: 32px;
+  padding: 0 8px;
+  gap: 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+}
+.reader-timer:hover {
+  background: var(--accent-tint);
+}
+.reader-mark-chip {
+  height: 32px;
+  padding: 0 12px;
+  background: color-mix(in srgb, var(--accent-soft) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 0 4px 12px -8px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.reader-seek-track {
+  height: 2px;
+  background: color-mix(in srgb, var(--line) 72%, transparent);
+}
+.reader-seek-fill {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 78%, var(--gold)), var(--accent));
+  transition: width 220ms var(--ease-out);
+}
+.reader-seek:hover .reader-seek-track,
+.reader-seek:focus-visible .reader-seek-track {
+  height: 4px;
+}
+
+/* 左侧导航栏：卡片层次与目录 */
+.reader-nav {
+  background:
+    radial-gradient(120% 46% at 0% 0%, var(--accent-tint), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-reader) 86%, var(--surface)), var(--bg-reader));
+  border-right-color: color-mix(in srgb, var(--line) 86%, transparent);
+  box-shadow: 24px 0 48px -40px rgba(43, 38, 32, 0.35);
+}
+.reader-nav-head {
+  padding-bottom: 16px;
+}
+.reader-nav-brand b {
+  font-size: 16px;
+  letter-spacing: 0.12em;
+}
+.reader-nav-book,
+.reader-nav-timer {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--line) 86%, transparent);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--surface-2)));
+  box-shadow: var(--shadow-card);
+}
+.reader-nav-book {
+  padding: 16px 15px 15px;
+}
+.reader-nav-book-kicker {
+  color: var(--accent);
+  letter-spacing: 0.16em;
+}
+.reader-nav-book-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.reader-nav-cover {
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(43, 38, 32, 0.16), 0 10px 18px -10px rgba(43, 38, 32, 0.34);
+}
+.reader-nav-cover-fallback {
+  background: linear-gradient(155deg, var(--surface-2), color-mix(in srgb, var(--surface-sunken) 82%, var(--accent-tint)));
+  color: var(--accent);
+}
+.reader-nav-timer {
+  padding: 15px 15px 14px;
+}
+.reader-nav-clock {
+  font-family: var(--font-serif);
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+.reader-nav-modes {
+  border-radius: 13px;
+  border-color: color-mix(in srgb, var(--line) 86%, transparent);
+  background: color-mix(in srgb, var(--surface-sunken) 52%, transparent);
+  padding: 3px;
+  gap: 2px;
+}
+.reader-nav-modes button {
+  border-radius: 10px;
+  font-size: 12px;
+  min-height: 34px;
+}
+.reader-nav-modes button[data-active] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 2px 6px rgba(43, 38, 32, 0.08), inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, var(--line));
+}
+.reader-nav-analysis {
+  border-radius: 15px;
+  border-color: color-mix(in srgb, var(--line) 86%, transparent);
+  background: linear-gradient(120deg, var(--surface), color-mix(in srgb, var(--surface) 88%, var(--accent-tint)));
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+.reader-nav-analysis:hover {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+.reader-nav-analysis-icon {
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.reader-nav-toc,
+.reader-nav-notes {
+  border-top-color: color-mix(in srgb, var(--line) 74%, transparent);
+}
+.reader-nav-section-head > span:first-child {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+}
+.toc-row[data-active="true"] {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.toc-row {
+  border-radius: 9px;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.toc-rail-more {
+  margin: 6px 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-sunken) 46%, transparent);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* 段落操作坞与字词卡：更柔和的纸面 */
+.para-dock {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--line) 86%, transparent);
+  background: color-mix(in srgb, var(--surface) 94%, var(--accent-tint));
+  box-shadow: 0 18px 44px -22px rgba(43, 38, 32, 0.42), 0 1px 2px rgba(43, 38, 32, 0.06);
+}
+.para-dock-btn {
+  border-radius: 11px;
+}
+.para-dock-btn[data-active] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 设置滑杆与开关保持同一语汇 */
+.reader-root input[type='range']::-webkit-slider-thumb {
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 36%, transparent);
 }

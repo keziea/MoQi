@@ -33,6 +33,7 @@ const OUT = path.join(ROOT, 'docs', 'screenshots');
 // readAppVersion() 会读不到项目根的 package.json。这里显式指回项目根，
 // 保证截图里的版本号和 package.json 一致。
 app.setAppPath(ROOT);
+app.setPath('appData', USERDATA);
 app.setPath('userData', USERDATA);
 app.setPath('documents', SAMPLE_ROOT);
 
@@ -95,14 +96,14 @@ function seedSessions(books) {
       });
     }
   }
-  const userDir = path.join(USERDATA, 'data', 'user');
+  const userDir = path.join(USERDATA, 'MoQiData', 'user');
   fs.mkdirSync(userDir, { recursive: true });
   fs.writeFileSync(path.join(userDir, 'sessions.json'), JSON.stringify(out, null, 2), 'utf8');
   return out.length;
 }
 
 function readLibrary() {
-  const p = path.join(USERDATA, 'data', 'library.json');
+  const p = path.join(USERDATA, 'MoQiData', 'library.json');
   try {
     return JSON.parse(fs.readFileSync(p, 'utf8'));
   } catch {

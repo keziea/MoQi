@@ -1031,3 +1031,203 @@
   outline-style: solid;
   outline-color: var(--accent-line);
 }
+
+/* ══════════════════════════════════════════════════════════════
+   v0.10 视觉升级 · 书架
+   ══════════════════════════════════════════════════════════════ */
+
+.shelf-cats {
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.shelf-cats-label {
+  margin-right: 6px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.shelf-cats button {
+  height: 30px;
+  padding: 0 13px;
+  gap: 6px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
+  font-size: 12px;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.shelf-cats button:hover {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+.shelf-cats button[data-active] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fffdf8;
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--accent) 72%, transparent);
+}
+.shelf-cats button[data-active] span {
+  opacity: 0.8;
+  color: inherit;
+}
+
+.shelf-search {
+  height: 38px;
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--line) 90%, transparent);
+  background: var(--surface);
+  padding: 0 14px;
+  box-shadow: var(--shadow-xs);
+}
+.shelf-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.shelf-toolbar {
+  margin-bottom: 22px;
+}
+
+/* 书籍卡片：纸感封面与更清楚的层级 */
+.shelf-grid {
+  gap: 34px 28px;
+}
+.book-cover {
+  border-radius: 10px;
+  border-color: color-mix(in srgb, var(--line) 86%, var(--accent));
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.42), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--surface) 78%, #efe4cf), color-mix(in srgb, var(--surface-sunken) 88%, #e6d7bd));
+  box-shadow: 0 1px 2px rgba(43, 38, 32, 0.06), 0 16px 28px -22px rgba(43, 38, 32, 0.34);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
+}
+.book-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: 7px;
+  background: linear-gradient(90deg, rgba(52, 38, 22, 0.16), rgba(52, 38, 22, 0.025) 64%, rgba(255, 255, 255, 0.14));
+  pointer-events: none;
+}
+.book-card:hover .book-cover {
+  transform: translateY(-5px);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  box-shadow: 0 3px 5px rgba(43, 38, 32, 0.08), 0 26px 40px -24px rgba(43, 38, 32, 0.46);
+}
+.book-cover-fallback {
+  padding: 18px;
+}
+.book-cover-line {
+  width: 26px;
+  height: 2px;
+  margin-bottom: 14px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.42;
+}
+.book-cover-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.8;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--text-secondary) 88%, var(--text));
+}
+.book-card-copy {
+  margin-top: 13px;
+}
+.book-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.book-card-author {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+.book-format {
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.06em;
+}
+.book-percent {
+  font-weight: 500;
+  color: var(--accent);
+}
+.book-copies {
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 1px 3px rgba(43, 38, 32, 0.1);
+  color: var(--text-secondary);
+}
+.book-cover-progress {
+  height: 3px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.book-cover-progress > div {
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
+}
+.shelf-add-card {
+  min-height: 320px;
+  border-radius: 12px;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  transition: border-color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+.shelf-add-card:hover {
+  transform: translateY(-3px);
+  background: var(--accent-tint);
+}
+
+/* 继续阅读卡（书架内嵌） */
+.shelf-continue {
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
+  box-shadow: var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-cover,
+  .book-card:hover .book-cover,
+  .shelf-add-card:hover {
+    transform: none;
+  }
+}
+
+/* 无封面时的纸面书封：内嵌细框 + 小菱形题记 */
+.book-cover-fallback {
+  position: relative;
+}
+.book-cover-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 11px 11px 11px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.book-cover-fallback::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.45;
+  transform: translateX(-50%);
+}
+.book-cover-line {
+  width: 5px;
+  height: 5px;
+  margin-bottom: 16px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  opacity: 0.55;
+}

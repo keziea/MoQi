@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Block, Chapter, HighlightColor, Note, PageMode, TextRange, VocabEntry } from '@shared/models';
 import { useReader } from '@/store/useReader';
@@ -9,12 +9,13 @@ import { useLibrary } from '@/store/useLibrary';
 import { useStats } from '@/store/useStats';
 import { rangesByBlock, selectionToRanges } from '@/lib/anchor';
 import { flushReaderProgress } from '@/store/useReader';
+import { buildPagination } from '@/lib/paginate';
 import { toast } from '@/lib/toast';
 import { Icon } from '@/components/ui/Icon';
 import { TopBar } from '@/components/reader/TopBar';
 import { BottomBar } from '@/components/reader/BottomBar';
-import { ChapterView } from '@/components/reader/ChapterView';
 import { PagedView, type PagedHandle, type PageInfo } from '@/components/reader/PagedView';
+import { ScrollView, type ScrollHandle, type ScrollPositionInfo } from '@/components/reader/ScrollView';
 import { ResumeChip } from '@/components/reader/ResumeChip';
 import { SelectionToolbar } from '@/components/reader/SelectionToolbar';
 import { NoteEditor } from '@/components/reader/NoteEditor';
@@ -45,12 +46,6 @@ if (typeof window !== 'undefined') {
   (window as unknown as Record<string, unknown>).__moqiReader = useReader;
 }
 
-interface OffsetEntry {
-  id: string;
-  chapterId: string;
-  top: number;
-}
-
 interface PendingSelection {
   ranges: TextRange[];
   text: string;
@@ -74,19 +69,21 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
   const update = useSettings((s) => s.update);
   const isPaged = settings.pageMode === 'paged';
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement | null>(null);
   const pagedRef = useRef<PagedHandle>(null);
-  const offsetsRef = useRef<OffsetEntry[]>([]);
-  const rafRef = useRef(0);
-  const restoredRef = useRef(false);
+  const scrollViewRef = useRef<ScrollHandle>(null);
   const activeChapterRef = useRef<string | null>(null);
   const lastToolbarClose = useRef(0);
-  const lastPageRef = useRef(-1);
+  const lastPageRef = useRef('');
+  const lastSavedPosRef = useRef('');
   const openTargetRef = useRef<string | null>(null);
 
   const [scrolled, setScrolled] = useState(false);
-  const [pageInfo, setPageInfo] = useState<{ page: number; total: number }>({ page: 0, total: 0 });
+  const [pageInfo, setPageInfo] = useState<{
+    page: number;
+    total: number;
+    pageExact: boolean;
+    totalExact: boolean;
+  }>({ page: 0, total: 0, pageExact: false, totalExact: false });
   const [navOpen, setNavOpen] = useState(false);
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null);
   const [selection, setSelection] = useState<PendingSelection | null>(null);
@@ -132,12 +129,16 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
 
   // ── 打开 / 关闭 ──
   useEffect(() => {
-    restoredRef.current = false;
     activeChapterRef.current = null;
     useReader.getState().open(bookId);
+    const flushOnLeave = () => flushReaderProgress();
+    window.addEventListener('beforeunload', flushOnLeave);
+    document.addEventListener('visibilitychange', flushOnLeave);
     return () => {
-      useReader.getState().close();
+      window.removeEventListener('beforeunload', flushOnLeave);
+      document.removeEventListener('visibilitychange', flushOnLeave);
       flushReaderProgress();
+      useReader.getState().close();
       useLibrary.getState().refreshProgress();
     };
   }, [bookId]);
@@ -149,6 +150,11 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     setActiveChapterId(st.progress.chapterId);
     activeChapterRef.current = st.progress.chapterId;
   }, [book]);
+
+  const pagination = useMemo(() => (book ? buildPagination(book) : null), [book]);
+  // 打开书瞬间的位置快照：之后翻页只更新 progress，不再改变传给视图的初始 props，
+  // 避免每次翻页都让 PagedView/ScrollView 重渲染。
+  const initialProgress = useMemo(() => useReader.getState().progress, [book?.meta.id]);
 
   // ── 从工作台笔记定位 ──
   useEffect(() => {
@@ -250,22 +256,57 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
   // ── 分页翻页后：更新进度与当前章 ──
   const handlePageChange = useCallback((info: PageInfo) => {
     setPageInfo((prev) =>
-      prev.page === info.page && prev.total === info.total ? prev : { page: info.page, total: info.total }
+      prev.page === info.page &&
+      prev.total === info.total &&
+      prev.pageExact === info.pageExact &&
+      prev.totalExact === info.totalExact
+        ? prev
+        : {
+            page: info.page,
+            total: info.total,
+            pageExact: info.pageExact,
+            totalExact: info.totalExact,
+          }
     );
-    // 翻页 / 重排换页时，段落坞与字词卡都失效
-    if (info.page !== lastPageRef.current) {
-      lastPageRef.current = info.page;
+    // 翻页 / 重排换页时，段落坞与字词卡都失效（只看真实页，不看估算总页数变化）
+    const pageKey = `${info.seg}:${info.pageInSeg}`;
+    if (pageKey !== lastPageRef.current) {
+      lastPageRef.current = pageKey;
       setDock(null);
       setLens(null);
       setCard(null);
     }
     if (!info.blockId) return;
+    if (info.chapterId && info.chapterId !== activeChapterRef.current) {
+      activeChapterRef.current = info.chapterId;
+      setActiveChapterId(info.chapterId);
+    }
+    // 只有「位置」真的变了才落盘；后台量页数导致的总页数刷新不触发保存与重渲染
+    const posKey = `${pageKey}|${info.chapterId}|${info.blockId}|${info.offset}`;
+    if (posKey === lastSavedPosRef.current) return;
+    lastSavedPosRef.current = posKey;
+    useReader.getState().patchProgress(
+      {
+        chapterId: info.chapterId || info.blockId.split('#')[0],
+        blockId: info.blockId,
+        offset: info.offset,
+        delta: 0,
+        ratio: info.ratio,
+        pageIndex: info.page,
+      },
+      { immediate: true }
+    );
+  }, []);
+
+  const handleScrollPosition = useCallback((info: ScrollPositionInfo) => {
+    setScrolled(info.delta < -8 || info.ratio > 0.0005);
+    if (!info.blockId) return;
     useReader.getState().patchProgress({
-      chapterId: info.chapterId,
+      chapterId: info.chapterId || info.blockId.split('#')[0],
       blockId: info.blockId,
-      delta: 0,
+      offset: info.offset,
+      delta: info.delta,
       ratio: info.ratio,
-      pageIndex: info.page,
     });
     if (info.chapterId && info.chapterId !== activeChapterRef.current) {
       activeChapterRef.current = info.chapterId;
@@ -339,202 +380,24 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     [update]
   );
 
-  // ── 位置测量 ──
-  const measure = useCallback(() => {
-    const container = scrollRef.current;
-    const body = bodyRef.current;
-    if (!container || !body) return;
-    const cRect = container.getBoundingClientRect();
-    const st = container.scrollTop;
-    const els = body.querySelectorAll<HTMLElement>('[data-block-id]');
-    const arr: OffsetEntry[] = [];
-    for (let i = 0; i < els.length; i++) {
-      const el = els[i];
-      const r = el.getBoundingClientRect();
-      arr.push({
-        id: el.dataset.blockId!,
-        chapterId: el.closest('[data-chapter-id]')?.getAttribute('data-chapter-id') ?? '',
-        top: r.top - cRect.top + st,
-      });
-    }
-    offsetsRef.current = arr;
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!book) return;
-    if (isPaged) {
-      restoredRef.current = false;
-      return;
-    }
-    const raf = requestAnimationFrame(() => {
-      measure();
-      if (restoredRef.current) return;
-      restoredRef.current = true;
-      const p = useReader.getState().progress;
-      const container = scrollRef.current;
-      if (!container) return;
-      if (p?.blockId) {
-        const el = document.getElementById(p.blockId);
-        if (el) {
-          const cRect = container.getBoundingClientRect();
-          const r = el.getBoundingClientRect();
-          const top = r.top - cRect.top + container.scrollTop;
-          container.scrollTop = Math.max(0, top - (p.delta ?? 0));
-          return;
-        }
-      }
-      container.scrollTop = 0;
-    });
-
-    const ro = new ResizeObserver(() => measure());
-    if (bodyRef.current) ro.observe(bodyRef.current);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [book, measure, isPaged]);
-
-  // 字号/版心变化 → 重新测量并保持位置
-  useLayoutEffect(() => {
-    if (!book || isPaged) return;
-    const container = scrollRef.current;
-    if (!container) return;
-    const p = useReader.getState().progress;
-    const anchorId = p?.blockId;
-    const anchorDelta = p?.delta ?? 0;
-    const raf = requestAnimationFrame(() => {
-      measure();
-      if (!anchorId) return;
-      const el = document.getElementById(anchorId);
-      if (!el) return;
-      const cRect = container.getBoundingClientRect();
-      const r = el.getBoundingClientRect();
-      const top = r.top - cRect.top + container.scrollTop;
-      container.scrollTop = Math.max(0, top - anchorDelta);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [settings.fontSize, settings.lineHeight, settings.measure, settings.fontFamily, settings.indent, settings.letterSpacing, settings.paraGap, measure, book, isPaged]);
-
-  // 窗口尺寸变化 → 重排后把用户所在段落拉回原处
-  useEffect(() => {
-    if (isPaged) return;
-    let timer: number | null = null;
-    const onResize = () => {
-      if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const container = scrollRef.current;
-        const st = useReader.getState().progress;
-        if (!container || !st?.blockId) {
-          measure();
-          return;
-        }
-        measure();
-        const el = document.getElementById(st.blockId);
-        if (!el) return;
-        const cRect = container.getBoundingClientRect();
-        const r = el.getBoundingClientRect();
-        const top = r.top - cRect.top + container.scrollTop;
-        container.scrollTop = Math.max(0, top - (st.delta ?? 0));
-      }, 200);
-    };
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      if (timer) window.clearTimeout(timer);
-    };
-  }, [measure, isPaged]);
-
-  // ── 滚动 ──
-  const handleScroll = useCallback(() => {
-    const container = scrollRef.current;
-    const arr = offsetsRef.current;
-    if (!container || arr.length === 0) return;
-
-    const st = container.scrollTop;
-    setScrolled(st > 40);
-    useStats.getState().markActivity();
-
-    let lo = 0;
-    let hi = arr.length - 1;
-    let idx = 0;
-    const probe = st + 88;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (arr[mid].top <= probe) {
-        idx = mid;
-        lo = mid + 1;
-      } else {
-        hi = mid - 1;
-      }
-    }
-    const cur = arr[idx];
-    if (!cur) return;
-
-    if (cur.chapterId !== activeChapterRef.current) {
-      activeChapterRef.current = cur.chapterId;
-      setActiveChapterId(cur.chapterId);
-    }
-
-    const chars = blockChars.get(cur.id) ?? 0;
-    useReader.getState().patchProgress({
-      chapterId: cur.chapterId,
-      blockId: cur.id,
-      delta: cur.top - st,
-      ratio: totalChars ? Math.max(0, Math.min(1, chars / totalChars)) : 0,
-    });
-  }, [blockChars, totalChars]);
-
-  const onScroll = useCallback(() => {
-    if (rafRef.current) return;
-    rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = 0;
-      handleScroll();
-    });
-  }, [handleScroll]);
-
-  // ── 跳转 ──
+  // ── 跳转（目录 / 笔记 / 搜索 / 回到标记） ──
   useEffect(() => {
     if (!locate) return;
+    const opts = { breathe: locate.breathe, animate: true };
     if (isPaged) {
-      pagedRef.current?.goToBlock(locate.chapterId, locate.blockId, {
-        breathe: locate.breathe,
-        animate: true,
-      });
-      if (locate.chapterId !== activeChapterRef.current) {
-        activeChapterRef.current = locate.chapterId;
-        setActiveChapterId(locate.chapterId);
-      }
-      return;
+      pagedRef.current?.goToBlock(locate.chapterId, locate.blockId, opts);
+    } else {
+      scrollViewRef.current?.goToBlock(locate.chapterId, locate.blockId, opts);
     }
-    const container = scrollRef.current;
-    if (!container) return;
-    const targetId = locate.blockId ?? `ch-${locate.chapterId}`;
-    const raf = requestAnimationFrame(() => {
-      const el = document.getElementById(targetId);
-      if (!el) return;
-      const cRect = container.getBoundingClientRect();
-      const r = el.getBoundingClientRect();
-      const top = r.top - cRect.top + container.scrollTop - 76;
-      container.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-      if (locate.breathe) {
-        el.classList.add('breathe');
-        window.setTimeout(() => el.classList.remove('breathe'), 1700);
-      }
-      if (locate.chapterId !== activeChapterRef.current) {
-        activeChapterRef.current = locate.chapterId;
-        setActiveChapterId(locate.chapterId);
-      }
-    });
-    return () => cancelAnimationFrame(raf);
+    if (locate.chapterId !== activeChapterRef.current) {
+      activeChapterRef.current = locate.chapterId;
+      setActiveChapterId(locate.chapterId);
+    }
+    // 一次性消费，避免切模式/重排时重复跳
+    useReader.setState({ locate: null });
   }, [locate?.nonce, isPaged]);
 
   // ── 选区 ──
-  useEffect(() => {
-    // 分页模式的正文根节点也要挂到 bodyRef：划词范围提取依赖它
-    if (!isPaged) return;
-    bodyRef.current = document.querySelector<HTMLDivElement>('.reader-page-flow');
-  }, [isPaged, book?.meta.id]);
-
   useEffect(() => {
     const onSelChange = () => {
       const s = window.getSelection();
@@ -542,7 +405,8 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
         setSelection(null);
         return;
       }
-      const res = selectionToRanges(s, bodyRef.current);
+      const body = pagedRef.current?.getBody() ?? scrollViewRef.current?.getBody() ?? null;
+      const res = selectionToRanges(s, body);
       if (res) setSelection({ ranges: res.ranges, text: res.text, rect: res.rect });
       else setSelection(null);
     };
@@ -641,19 +505,31 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     []
   );
 
-  /** 点段落：只打开固定位置的操作坞，不再跟着点击点上下翻 */
+  /** 点段落：把这一段设为「读到此处」（明显高亮），但不改变当前阅读位置；同时打开操作坞 */
   const onBlockClick = useCallback(
     (block: Block, chapter: Chapter, _rect: DOMRect) => {
       if (!settings.clickToMark) return;
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed && sel.toString().trim()) return;
       if (Date.now() - lastToolbarClose.current < 300) return;
+      const st = useReader.getState();
+      if (st.progress?.mark?.blockId !== block.id) {
+        const chars = blockChars.get(block.id) ?? 0;
+        st.setMark({
+          chapterId: chapter.id,
+          blockId: block.id,
+          excerpt: block.text.slice(0, 40),
+          createdAt: Date.now(),
+          ratio: totalChars ? chars / totalChars : 0,
+        });
+        toast('已标记 · 下次从这里读');
+      }
       setScope(null);
       setLens(null);
       setCard(null);
       setDock({ block, chapter });
     },
-    [settings.clickToMark]
+    [settings.clickToMark, blockChars, totalChars]
   );
 
   /** 打开「记笔记」：先选范围（整段 / 某几句） */
@@ -946,7 +822,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
           else nextPage();
           return;
         }
-        const c = scrollRef.current;
+        const c = document.querySelector<HTMLElement>('.reader-scroll');
         if (c) c.scrollBy({ top: e.shiftKey ? -c.clientHeight * 0.86 : c.clientHeight * 0.86, behavior: 'smooth' });
       } else if (e.key === 'Escape') {
         if (card) {
@@ -1066,7 +942,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
   useEffect(() => {
     if (isPaged) return;
     if (!dock && !lens && !card) return;
-    const el = scrollRef.current;
+    const el = document.querySelector<HTMLElement>('.reader-scroll');
     if (!el) return;
     const onScroll = () => closeDock();
     el.addEventListener('scroll', onScroll, { passive: true });
@@ -1147,7 +1023,6 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     );
   }
 
-  const initialProgress = useReader.getState().progress;
   const markChapterTitle = mark
     ? book.chapters.find((c) => c.id === mark.chapterId)?.title ?? ''
     : '';
@@ -1160,24 +1035,6 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
           onClick: () => useReader.getState().jumpTo(mark.chapterId, mark.blockId, true),
         }
       : null;
-  const chapters = book.chapters.map((ch, i) => (
-    <ChapterView
-      key={ch.id}
-      chapter={ch}
-      markedBlockId={markBlockId}
-      rangesByBlock={rangesMap}
-      onBlockClick={onBlockClick}
-      onNoteClick={onNoteClick}
-      onImageClick={setLightbox}
-      focusedBlockId={dock?.block.id ?? null}
-      lensBlockId={lens?.blockId ?? null}
-      onCharClick={onCharClick}
-      isLast={i === book.chapters.length - 1}
-      totalChars={book.meta.totalChars}
-      paged={isPaged}
-    />
-  ));
-
   return (
     <div className="reader-root relative" data-mode={settings.pageMode} style={readerStyle}>
       <TopBar
@@ -1223,39 +1080,59 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
         />
       )}
 
-      {isPaged ? (
+      {isPaged && pagination ? (
         <PagedView
           ref={pagedRef}
           book={book}
           settings={settings}
+          pagination={pagination}
+          rangesMap={rangesMap}
+          markedBlockId={markBlockId}
+          focusedBlockId={dock?.block.id ?? null}
+          lensBlockId={lens?.blockId ?? null}
+          onBlockClick={onBlockClick}
+          onNoteClick={onNoteClick}
+          onImageClick={setLightbox}
+          onCharClick={onCharClick}
           initialBlockId={initialProgress?.blockId}
+          initialOffset={initialProgress?.offset}
           initialPage={initialProgress?.pageIndex}
           initialChapterId={initialProgress?.chapterId}
           enabled={!panel}
           blockChars={blockChars}
           totalChars={totalChars}
           onPageChange={handlePageChange}
-        >
-          {chapters}
-        </PagedView>
-      ) : (
-        <div ref={scrollRef} className="reader-scroll" onScroll={onScroll} tabIndex={-1}>
-          <div className="reader-inner">
-            <div
-              ref={bodyRef}
-              className={`reader-body fade-in${settings.indent ? '' : ' no-indent'}`}
-            >
-              {chapters}
-            </div>
-          </div>
-        </div>
-      )}
+        />
+      ) : pagination ? (
+        <ScrollView
+          ref={scrollViewRef}
+          book={book}
+          settings={settings}
+          pagination={pagination}
+          rangesMap={rangesMap}
+          markedBlockId={markBlockId}
+          focusedBlockId={dock?.block.id ?? null}
+          lensBlockId={lens?.blockId ?? null}
+          onBlockClick={onBlockClick}
+          onNoteClick={onNoteClick}
+          onImageClick={setLightbox}
+          onCharClick={onCharClick}
+          initialBlockId={initialProgress?.blockId}
+          initialOffset={initialProgress?.offset}
+          initialChapterId={initialProgress?.chapterId}
+          blockChars={blockChars}
+          totalChars={totalChars}
+          onPositionChange={handleScrollPosition}
+        />
+      ) : null}
 
       <BottomBar
         mode={settings.pageMode}
         percent={ratio}
         page={pageInfo.page}
         totalPages={pageInfo.total}
+        pageExact={pageInfo.pageExact}
+        totalExact={pageInfo.totalExact}
         chapterLabel={chapterLabel}
         scrolled={scrolled}
         showTimer={settings.showTimer}
@@ -1270,7 +1147,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
         <ResumeChip
           mark={mark ?? null}
           chapterTitle={markChapterTitle}
-          show={!!mark && mark.blockId !== useReader.getState().progress?.blockId}
+          show={!!mark && mark.blockId !== progress?.blockId}
           onJump={() => mark && useReader.getState().jumpTo(mark.chapterId, mark.blockId, true)}
         />
       )}

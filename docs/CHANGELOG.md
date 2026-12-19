@@ -5,6 +5,40 @@
 
 ---
 
+## 2026-12-19 · v0.10.0 续读精准、大文件流畅、纸墨换装（修复 / 重构 / 新增）
+
+### 修复 · 阅读位置与标记
+
+- **位置锚点升级为 `blockId + offset`**：页顶锚点按阅读顺序取「第一个覆盖当前页的段落」；若本页从段落中间开始，则在段内二分字符偏移。解决「跨页段落/页首页顶落在段中 → 重开退回前面一页」。
+- **`setMark` / `clearMark` 不再改写 position**：点击段落只设置「读到此处」高亮，不改当前阅读位置。未翻页重开 → 同一页高亮可见；往后翻 → 只更新 position，重开从后头那一页开始；底栏「回到标记」仍可跳回。
+- **单击段落 = 立即标记**（同时打开操作坞）；再次点击已标记段保持标记，取消用操作坞「取消标记」/ Ctrl+B。
+- **落盘时机**：翻页 / 标记 / 取消标记立即写 `progress.json`；`beforeunload`、`visibilitychange`、切书时同步 flush。
+- **`Progress.offset?: number`**（可选新增字段，旧数据按 0 处理）。
+
+### 重构 · 大文件分段渲染（不卡死）
+
+- 新增 `src/lib/paginate.ts`（分段器：≤80 块 / 6000 字，blockId→段索引）、`src/lib/pageDom.ts`（字符偏移 ↔ 字符矩形 ↔ 页号）、`src/components/reader/SegmentContent.tsx`。
+- `PagedView.tsx` 重写为**分段分页**：只挂当前段；其余段在离屏测量层按空闲帧逐段量页数，按排版签名缓存到 localStorage；未量完底栏显示「约 N 页」，量完自动精确；翻页时后台测量主动让路。
+- 新增 `src/components/reader/ScrollView.tsx`：分段虚拟滚动，只挂当前段 ±1，占位高度 + 实测回写 + `scrollTop` 补偿；`blockId + offset` 精确恢复。
+- `Reader.tsx` 不再整本挂载 `ChapterView`；`initialProgress` 快照稳定，翻页不重渲染正文视图。
+- `electron/parsers/text.ts`：编码检测只抽样前 64KB；中文占比改抽样循环（不再整本 match 分配）；5MB 解码 1.4s → 0.11s。
+- `TocTree.tsx`：窄栏模式超过 48 章时只渲染当前章附近（±16 / +25）并提示「全部」；组件 `memo`。
+- 实测：5.2MB TXT 约 1s 出正文；15.7MB TXT 约 4.4s 就绪；连续 24 次翻页 5–12ms。
+
+### 新增 · 视觉与排版升级
+
+- 主题变量重调（纸白/米黄/护眼绿/夜间）：`--surface-2`、`--accent-strong`、`--gold`、`--shadow-card`；顶栏 54px / 底栏 46px。
+- 工作台：深墨品牌方印、当前导航胶囊 + 暖金竖条、hero/按钮/目标环/继续阅读卡/指标卡/面板统一圆角与柔光阴影；书封纸感渐变 + 书脊 + 内框；书籍详情 `--shadow-card`。
+- 书架：分类行只展示有书的分类（零计数隐藏，管理入口保留在工具栏「分类」）；搜索框胶囊化；书卡纸感封面 + 悬停轻抬 5px。
+- 阅读页：衬线章标题 + 暖金细线；强化标记（淡金渐变底 + 细描边 + 4px 竖线 + 投影书签）；页码胶囊底栏、圆形翻页键、2px 渐变进度条；导航卡片/目录高亮/操作坞/抽屉统一纸感。
+- `Sheet.tsx` 增加 `sheet-aside` 24px 圆角与衬线标题；`capture-screens.js` 修复隔离（`appData` 指向临时目录，读写 `USERDATA/MoQiData`），不再污染真实 `%APPDATA%/MoQiData`。
+
+### 牵连
+
+- `docs/01`（性能策略）、`docs/02`（新文件）、`docs/03`（Progress.offset 与续读规则）、`docs/05`（§2.3–2.5、§3、§4）、`docs/06`（§12 视觉升级）、`docs/07`（§3.0/3.14）、`docs/08`（§O 验收）、`docs/releases/v0.10.0.md`、`README.md`、`AGENTS.md`、`package.json`。
+
+---
+
 ## 2026-11-27 · v0.9.1 版本可见性与发版清单（新增 / 修复）
 
 ### 背景

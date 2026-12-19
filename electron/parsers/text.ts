@@ -25,9 +25,11 @@ export function decodeText(buf: Buffer): string {
     return iconv.decode(buf.subarray(2), 'utf16-be');
   }
 
+  // 大文件只抽样前 64KB 检测编码：整本交给 chardet 会把主进程卡住 1 秒以上
+  const sample = buf.length > 65536 ? buf.subarray(0, 65536) : buf;
   let enc = 'UTF-8';
   try {
-    const guess = chardet.detect(buf);
+    const guess = chardet.detect(sample);
     if (guess) enc = String(guess);
   } catch {
     /* 保持 UTF-8 */
@@ -43,12 +45,26 @@ export function decodeText(buf: Buffer): string {
 
   let text = iconv.decode(buf, normalize(enc));
 
-  // 质量校验：中文字符占比过低则换编码重试
-  const cn = (text.match(/[\u4e00-\u9fa5]/g) ?? []).length;
-  if (cn / Math.max(text.length, 1) < 0.05 && enc !== 'UTF-8') {
+  // 质量校验：抽样统计中文字符占比，避免整本 match 分配百万级数组
+  const sampleText = text.length > 200000 ? text.slice(0, 200000) : text;
+  let cn = 0;
+  for (let i = 0; i < sampleText.length; i++) {
+    const c = sampleText.charCodeAt(i);
+    if (c >= 0x4e00 && c <= 0x9fa5) cn++;
+  }
+  if (cn / Math.max(sampleText.length, 1) < 0.05 && enc !== 'UTF-8') {
     const alt = iconv.decode(buf, 'utf8');
-    const altCn = (alt.match(/[\u4e00-\u9fa5]/g) ?? []).length;
-    if (altCn > cn) text = alt;
+    const altSample = alt.length > 200000 ? alt.slice(0, 200000) : alt;
+    let altCn = 0;
+    for (let i = 0; i < altSample.length; i++) {
+      const c = altSample.charCodeAt(i);
+      if (c >= 0x4e00 && c <= 0x9fa5) altCn++;
+    }
+    if (altCn > cn) {
+      text = alt;
+    } else {
+      // 抽样里没有中文也可能是正常英文书，保留主解码结果
+    }
   }
   return text;
 }

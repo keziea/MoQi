@@ -25,7 +25,7 @@
 
 **GitHub** · https://github.com/keziea/MoQi 　|　 **Gitee** · https://gitee.com/azs_A/MoQi
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.9.1" alt="墨栖工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.0" alt="墨栖工作台" width="100%" />
 
 </div>
 
@@ -54,7 +54,20 @@
 
 ---
 
-## 最新改动 · v0.9.1（2026-11-27）
+## 最新改动 · v0.10.0（2026-12-19）
+
+> 一句话：**回到上次那一页、点一下就看得到；多大的书都秒开、翻页跟手；整界面换成更舒服的纸墨装帧。**
+
+- **续读位置修好了**：保存位置精确到「页顶第一个字」（`blockId + 字符偏移`），长段落跨页也能回到同一段同一行；点击段落只标记、不抢位置——没翻页重开就在标记这一页高亮可见，往后翻了几页就从后头那一页继续读。
+- **单击段落 = 读到此处**：段落立刻出现淡金底 + 细描边 + 茶褐竖线 + 书签针；翻页后标记保留，底栏「回到那里」一键跳回。
+- **大文件不再卡死**：阅读改为**分段分页**——只挂当前段（≤80 块），其余段在空闲帧里离屏量页数并缓存；5MB 文本打开约 1 秒出正文，15MB 约 4 秒就绪，翻页 5–12ms；滚动模式同样只挂当前段 ±1。
+- **读得更顺**：翻页零 DOM 重建，后台量页数在连续翻页时主动让路；主进程文本解码抽样检测，5MB 解码从约 1.4 秒降到约 0.1 秒；底栏页数未量完时显示「约 N 页」，量完自动精确。
+- **视觉整体升级**：四套主题重新调色（更暖的纸、更沉的墨、茶褐 + 暖金层次）；工作台侧栏/首页/卡片、书架封面与分类、阅读页标题/底栏/导航/抽屉统一换装；书架分类只显示有书的分类。
+- **其他**：滚动模式改为虚拟滚动（只挂当前段 ±1）；目录栏超多章时只渲染当前章附近；截图脚本真正隔离数据目录。
+
+> 安装包与绿色版已构建到 v0.10.0。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
+
+## 上一版 · v0.9.1（2026-11-27）
 
 > 一句话：**版本终于看得见了——工作台右上角、侧栏、设置里都能看到当前版本，点开就是「关于墨栖」。**
 
@@ -179,43 +192,43 @@
 
 左侧五个入口，首页有今日目标环、继续阅读、连续阅读天数、最近笔记和书架一角。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.9.1" alt="工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.10.0" alt="工作台" width="100%" />
 
 ### 书架：同一本书的多个版本，合并成一张卡
 
 格式 pill 直接摆在下方，点一下就能换一种文件读，不用翻右键菜单。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/01-shelf.png?v=0.9.1" alt="书架" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/01-shelf.png?v=0.10.0" alt="书架" width="100%" />
 
 ### 正文：像纸书，而不是像网页
 
 版心只占屏幕一半，一行 33 字，首行缩进两格、两端对齐。底部是「第 N / M 页」，不是无尽的滚动条。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.9.1" alt="正文" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.10.0" alt="正文" width="100%" />
 
 ### 目录：严格按原书层级
 
 这本书几章几节，目录就是几章几节，父子关系和原文件一致，不自己猜。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/03-toc.png?v=0.9.1" alt="目录" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/03-toc.png?v=0.10.0" alt="目录" width="100%" />
 
 ### 书籍详情：进度、时长、笔记集中在一屏
 
 下面直接选版本，EPUB 排版最好就默认选它。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/04-book-detail.png?v=0.9.1" alt="书籍详情" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/04-book-detail.png?v=0.10.0" alt="书籍详情" width="100%" />
 
 ### 阅读统计：不跟别人比，只跟自己比
 
 7 / 30 / 56 天的阅读时长、读得最多的书、笔记习惯放在一起，能一键复制成复盘文字。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/06-analysis.png?v=0.9.1" alt="阅读统计" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/06-analysis.png?v=0.10.0" alt="阅读统计" width="100%" />
 
 ### 阅读记录：把坐下来读书的日子收好
 
 一年热力图 + 按天时间线，每天读了哪本书、多久，一目了然。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/07-history.png?v=0.9.1" alt="阅读记录" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/07-history.png?v=0.10.0" alt="阅读记录" width="100%" />
 
 ---
 
@@ -253,7 +266,7 @@
 
 ### 下载
 
-> **当前版本 v0.9.1** · Windows 10 / 11（x64）· 安装版约 78MB / 绿色版约 68MB
+> **当前版本 v0.10.0** · Windows 10 / 11（x64）· 安装版约 78MB / 绿色版约 74MB
 >
 > 不知道怎么选？**下安装版**：双击 → 选安装位置 → 桌面出现图标，以后从桌面打开。  
 > 不想装进系统？**下绿色版**：解压 → 双击「启动墨栖.cmd」，整个文件夹可以搬走。
@@ -262,15 +275,15 @@
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.9.1](https://gitee.com/azs_A/MoQi/releases/download/v0.9.1/Moqi-0.9.1-Setup.exe)** |
-| **绿色版**　约 68MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.9.1](https://gitee.com/azs_A/MoQi/releases/download/v0.9.1/Moqi-0.9.1-portable.7z)** |
+| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.0](https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe)** |
+| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.0](https://gitee.com/azs_A/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z)** |
 
 **🌍 国外用户（GitHub）**
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.9.1](https://github.com/keziea/MoQi/releases/download/v0.9.1/Moqi-0.9.1-Setup.exe)** |
-| **绿色版**　约 68MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.9.1](https://github.com/keziea/MoQi/releases/download/v0.9.1/Moqi-0.9.1-portable.7z)** |
+| **安装版**　约 78MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.10.0](https://github.com/keziea/MoQi/releases/download/v0.10.0/Moqi-0.10.0-Setup.exe)** |
+| **绿色版**　约 74MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.10.0](https://github.com/keziea/MoQi/releases/download/v0.10.0/Moqi-0.10.0-portable.7z)** |
 
 > **安装版怎么装**：双击 → 选一个安装位置（例如 `D:\`，会自动建 `D:\MoQiReader`）→ 下一步。装完桌面有图标，以后从桌面打开。
 >

@@ -1,6 +1,6 @@
 {
   "name": "moqi-reader",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "moqi": {
     "appNameEn": "moqi-reader",
     "containerDir": "MoQiReader",

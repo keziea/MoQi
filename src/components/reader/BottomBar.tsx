@@ -10,6 +10,9 @@ interface Props {
   percent: number;
   page: number;
   totalPages: number;
+  /** 页码/总页数是否已精确量完；未量完时显示「约」 */
+  pageExact?: boolean;
+  totalExact?: boolean;
   chapterLabel: string;
   scrolled: boolean;
   showTimer: boolean;
@@ -26,6 +29,8 @@ export function BottomBar({
   percent,
   page,
   totalPages,
+  pageExact = true,
+  totalExact = true,
   chapterLabel,
   scrolled,
   showTimer,
@@ -125,10 +130,12 @@ export function BottomBar({
               aria-atomic="true"
               aria-label={ready ? `第 ${page + 1} 页，共 ${totalPages} 页` : '正在分页'}
             >
-              <span className="reader-page-lbl">第</span>
+              <span className="reader-page-lbl">{ready && !pageExact ? '约' : '第'}</span>
               <span className="reader-page-num">{ready ? page + 1 : '—'}</span>
               <span className="reader-page-sep">/</span>
-              <span className="reader-page-total">{ready ? totalPages : '—'}</span>
+              <span className="reader-page-total">
+                {ready ? (totalExact ? totalPages : `约${totalPages}`) : '—'}
+              </span>
               <span className="reader-page-lbl">页</span>
             </div>
 

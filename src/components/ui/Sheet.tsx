@@ -43,7 +43,7 @@ export function Sheet({
           <motion.div
             key="scrim"
             className="fixed inset-0 z-40"
-            style={{ background: 'rgba(20, 16, 12, 0.12)' }}
+            style={{ background: 'rgba(24, 19, 14, 0.18)' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -54,7 +54,7 @@ export function Sheet({
             key="sheet"
             role="dialog"
             aria-label={title}
-            className="fixed right-0 top-0 bottom-0 z-50 flex flex-col border-l border-line bg-surface"
+            className="sheet-aside fixed right-0 top-0 bottom-0 z-50 flex flex-col border-l border-line bg-surface"
             style={{ width, boxShadow: 'var(--shadow-lg)' }}
             initial={{ x: width + 20 }}
             animate={{ x: 0 }}

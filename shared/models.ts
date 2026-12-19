@@ -151,8 +151,11 @@ export interface ReadMark {
 
 export interface Progress {
   bookId: string;
+  /** 最新阅读位置所在章（自动续读） */
   chapterId: string;
   blockId: string;
+  /** v0.10：页顶/视口顶第一个可见字符在 block.text 中的字符偏移；旧数据缺省按 0 */
+  offset?: number;
   /** 段落顶部相对视口顶部的偏移（≤ 0） */
   delta: number;
   /** 全书进度 0–1（按字数加权） */

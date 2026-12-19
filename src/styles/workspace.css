@@ -3886,3 +3886,357 @@ html[data-theme='night'] .ws-goal-track {
 }
 .cat-modal-pick { gap: 7px; }
 .cat-modal-empty { padding: 20px 10px; }
+
+/* ══════════════════════════════════════════════════════════════
+   v0.10 视觉升级 · 工作台
+   纸面更温润、层次更清楚、圆角与留白更统一
+   ══════════════════════════════════════════════════════════════ */
+
+.ws-rail {
+  width: 108px;
+  flex: 0 0 108px;
+  padding: 24px 12px 16px;
+  background:
+    radial-gradient(120% 40% at 50% 0%, var(--accent-tint), transparent 70%),
+    linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 92%, var(--bg)) 100%);
+  border-right: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+}
+.ws-brand {
+  gap: 10px;
+  padding: 0 0 20px;
+}
+.ws-brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(150deg, #373026, #1f1a15);
+  color: #f8f2e4;
+  font-size: 21px;
+  box-shadow: 0 8px 18px -8px rgba(34, 26, 18, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.ws-brand-text strong {
+  font-size: 13.5px;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+}
+.ws-brand-text small {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+.ws-nav {
+  gap: 8px;
+}
+.ws-nav-item {
+  gap: 6px;
+  padding: 12px 4px 10px;
+  border-radius: 15px;
+  transition: color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+.ws-nav-item:hover {
+  background: color-mix(in srgb, var(--accent-tint) 80%, transparent);
+  transform: translateY(-1px);
+}
+.ws-nav-item[data-active] {
+  color: var(--accent);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--accent-tint) 62%, var(--surface)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, var(--line)),
+    0 10px 20px -16px rgba(43, 38, 32, 0.4);
+  transform: none;
+}
+.ws-nav-item[data-active]::before {
+  top: 50%;
+  bottom: auto;
+  left: -12px;
+  width: 3.5px;
+  height: 26px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--gold) 62%, var(--accent)));
+  transform: translateY(-50%);
+}
+.ws-nav-label {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.ws-nav-hint {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+.ws-rail-foot {
+  border-top-color: color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+.ws-topbar {
+  height: 64px;
+  flex-basis: 64px;
+  padding: 0 44px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
+}
+.ws-crumb {
+  gap: 12px;
+  letter-spacing: 0.12em;
+}
+.ws-crumb strong {
+  font-size: 16px;
+  letter-spacing: 0.1em;
+}
+.ws-top-actions {
+  gap: 8px;
+}
+
+.ws-scroll {
+  background:
+    radial-gradient(1100px 480px at 88% -10%, color-mix(in srgb, var(--accent-tint) 92%, transparent), transparent 62%),
+    radial-gradient(820px 460px at -4% 102%, color-mix(in srgb, var(--surface) 62%, transparent), transparent 60%),
+    var(--bg);
+}
+.ws-view {
+  width: min(1260px, 100%);
+  padding: 46px 56px 108px;
+}
+
+/* 首页 hero */
+.ws-hero {
+  grid-template-columns: minmax(0, 1fr) 312px;
+  gap: 48px;
+  padding: 20px 0 38px;
+}
+.ws-hero-title {
+  margin: 16px 0 18px;
+  font-size: clamp(37px, 3.45vw, 48px);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+}
+.ws-hero-title em {
+  color: var(--accent);
+  position: relative;
+}
+.ws-hero-sub {
+  font-size: 14px;
+  line-height: 1.9;
+  letter-spacing: 0.01em;
+}
+.ws-hero-actions {
+  gap: 12px;
+  margin-top: 26px;
+}
+.ws-hero-actions .ws-btn {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+.ws-hero-actions .ws-btn-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff 8%), var(--accent));
+  color: #fffdf8;
+  box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--accent) 68%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.ws-hero-actions .ws-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+.ws-hero-actions .ws-btn-quiet {
+  border-color: color-mix(in srgb, var(--line-strong) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+}
+
+.ws-goal-card {
+  padding: 22px 22px 18px;
+  border-radius: 22px;
+  border-color: color-mix(in srgb, var(--accent) 16%, var(--line));
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--accent-tint) 100%, transparent), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.ws-goal-top {
+  padding-bottom: 2px;
+}
+.ws-goal-kicker {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.ws-goal-visual {
+  margin: 16px 0 14px;
+}
+.ws-goal-ring {
+  width: 114px;
+  height: 114px;
+  flex-basis: 114px;
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--accent) 16%, transparent));
+}
+.ws-goal-track,
+.ws-goal-value {
+  stroke-width: 4.2;
+}
+.ws-goal-center {
+  min-width: 114px;
+  margin-left: -114px;
+}
+.ws-goal-center strong {
+  font-size: 29px;
+  letter-spacing: -0.03em;
+}
+.ws-goal-note {
+  border-top-style: solid;
+  border-top-color: color-mix(in srgb, var(--line) 82%, transparent);
+  padding-top: 13px;
+  font-size: 12px;
+}
+
+/* 继续阅读卡 */
+.ws-continue {
+  padding: 26px 32px 28px;
+  border-radius: 24px;
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
+  background:
+    radial-gradient(80% 130% at 100% 0%, color-mix(in srgb, var(--accent-tint) 100%, transparent), transparent 62%),
+    linear-gradient(118deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 86%, var(--bg)) 100%);
+  box-shadow: 0 20px 48px -34px rgba(43, 38, 32, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.ws-continue:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 26px 54px -34px rgba(43, 38, 32, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.ws-cover {
+  border-radius: 7px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--surface) 72%, #efe4cf), color-mix(in srgb, var(--surface-sunken) 82%, #e4d6bd));
+  box-shadow: 0 2px 4px rgba(43, 38, 32, 0.18), 0 16px 28px -12px rgba(43, 38, 32, 0.34);
+}
+.ws-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7px;
+  background: linear-gradient(90deg, rgba(52, 38, 22, 0.18), rgba(52, 38, 22, 0.02) 70%, rgba(255, 255, 255, 0.12));
+  pointer-events: none;
+}
+.ws-cover-fallback {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  color: color-mix(in srgb, var(--accent) 64%, var(--text-tertiary));
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.ws-continue-kicker {
+  color: var(--accent);
+  letter-spacing: 0.16em;
+}
+.ws-continue-main h2 {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* 指标卡 / 面板 */
+.ws-metrics {
+  gap: 18px;
+  margin: 24px 0 30px;
+}
+.ws-metric {
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--line) 88%, transparent);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 92%, var(--surface-2)));
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+.ws-metric:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+  box-shadow: 0 18px 36px -24px rgba(43, 38, 32, 0.38);
+}
+.ws-metric-icon {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+  border-radius: 12px;
+}
+.ws-metric strong {
+  font-size: 23px;
+  letter-spacing: 0.01em;
+}
+.ws-panel {
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--line) 88%, transparent);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--surface-2)));
+  box-shadow: var(--shadow-card);
+}
+.ws-panel-head h2,
+.ws-panel-head h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.ws-panel-kicker {
+  color: var(--accent);
+  letter-spacing: 0.16em;
+}
+.ws-shelf-strip {
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--line) 88%, transparent);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--surface-2)));
+  box-shadow: var(--shadow-card);
+}
+.ws-note-peek {
+  border-radius: 12px;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.ws-note-peek:hover {
+  transform: translateX(2px);
+}
+
+/* 分区页头 */
+.ws-view-head {
+  padding: 8px 0 28px;
+}
+.ws-page-title,
+.ws-view-title {
+  letter-spacing: -0.01em;
+}
+
+/* 书籍详情 */
+.bd-cover {
+  border-radius: 11px;
+  border-color: color-mix(in srgb, var(--accent) 14%, var(--line));
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.5), transparent 62%),
+    linear-gradient(155deg, color-mix(in srgb, var(--surface) 72%, #efe4cf), color-mix(in srgb, var(--surface-sunken) 82%, #e4d6bd));
+  box-shadow: 0 2px 4px rgba(43, 38, 32, 0.14), 0 22px 36px -18px rgba(43, 38, 32, 0.36);
+}
+.bd-hero {
+  padding-bottom: 10px;
+}
+.bd-title {
+  font-family: var(--font-serif);
+  letter-spacing: 0.01em;
+}
+
+/* 分类管理 / 弹出层圆角统一 */
+.ws-modal-card,
+.ws-dialog {
+  border-radius: 22px;
+}
+
+/* 无封面时的纸面书封：内嵌细框 */
+.ws-cover-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.ws-cover-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 6px 6px 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 3px;
+  pointer-events: none;
+}

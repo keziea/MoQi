@@ -87,6 +87,13 @@ export function Shelf({ onOpen, embedded = false }: ShelfProps) {
     return { all, unclassified };
   }, [groups, settingsCats]);
 
+  // 书架分类只展示真正有书的分类：零计数分类不再铺满整行，管理仍在工具栏「分类」
+  const visibleCats = useMemo(() => categoryList.all.filter((c) => c.count > 0), [categoryList]);
+  useEffect(() => {
+    if (catFilter === 'all' || catFilter === '__none__') return;
+    if (!visibleCats.some((c) => c.name === catFilter)) setCatFilter('all');
+  }, [catFilter, visibleCats]);
+
   const counts = useMemo(() => {
     let reading = 0;
     let finished = 0;
@@ -274,12 +281,11 @@ export function Shelf({ onOpen, embedded = false }: ShelfProps) {
                       <span>{categoryList.unclassified}</span>
                     </button>
                   )}
-                  {categoryList.all.map(({ name, count }) => (
+                  {visibleCats.map(({ name, count }) => (
                     <button
                       key={name}
                       type="button"
                       data-active={catFilter === name || undefined}
-                      data-empty={count === 0 || undefined}
                       onClick={() => setCatFilter(name)}
                     >
                       {name}

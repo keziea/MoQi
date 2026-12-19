@@ -35,7 +35,7 @@ interface ReaderState {
   setPanel: (p: PanelKind) => void;
   reloadNotes: () => Promise<void>;
 
-  patchProgress: (patch: Partial<Progress>) => void;
+  patchProgress: (patch: Partial<Progress>, opts?: { immediate?: boolean }) => void;
   setMark: (mark: ReadMark) => void;
   clearMark: () => void;
 
@@ -133,7 +133,7 @@ export const useReader = create<ReaderState>((set, get) => ({
     set({ notes });
   },
 
-  patchProgress: (patch) => {
+  patchProgress: (patch, opts) => {
     const cur = get().progress;
     const bookId = get().bookId;
     if (!bookId) return;
@@ -147,6 +147,7 @@ export const useReader = create<ReaderState>((set, get) => ({
       bookId,
       chapterId: patch.chapterId ?? cur?.chapterId ?? '',
       blockId: patch.blockId ?? cur?.blockId ?? '',
+      offset: patch.offset !== undefined ? patch.offset : cur?.offset,
       delta: patch.delta ?? cur?.delta ?? 0,
       ratio: patch.ratio ?? cur?.ratio ?? 0,
       updatedAt: Date.now(),
@@ -155,6 +156,16 @@ export const useReader = create<ReaderState>((set, get) => ({
     };
     set({ progress: next });
     syncToLibrary(bookId, next);
+    if (opts?.immediate) {
+      // 翻页/标记等明确的用户动作立即落盘：即使随后马上关窗口也不丢位置
+      if (progressTimer) {
+        window.clearTimeout(progressTimer);
+        progressTimer = null;
+      }
+      pendingProgress = null;
+      ipc.progress.save(next).catch(() => {});
+      return;
+    }
     pendingProgress = next;
     if (progressTimer) window.clearTimeout(progressTimer);
     progressTimer = window.setTimeout(flushProgress, 420);
@@ -163,23 +174,22 @@ export const useReader = create<ReaderState>((set, get) => ({
   setMark: (mark) => {
     const cur = get().progress;
     const bookId = get().bookId;
-    if (!bookId) return;
+    if (!bookId || !cur) return;
+    // 只改标记，绝不动阅读位置：点段落/取消标记后，position 仍指向当前这一页
     const next: Progress = {
-      ...(cur ?? {}),
+      ...cur,
       bookId,
-      chapterId: mark.chapterId,
-      blockId: mark.blockId,
-      delta: 0,
-      ratio: mark.ratio,
       updatedAt: Date.now(),
       mark,
-      ...(cur?.pageIndex !== undefined ? { pageIndex: cur.pageIndex } : {}),
     };
     set({ progress: next });
     syncToLibrary(next.bookId, next);
-    pendingProgress = next;
-    if (progressTimer) window.clearTimeout(progressTimer);
-    progressTimer = window.setTimeout(flushProgress, 120);
+    if (progressTimer) {
+      window.clearTimeout(progressTimer);
+      progressTimer = null;
+    }
+    pendingProgress = null;
+    ipc.progress.save(next).catch(() => {});
   },
 
   clearMark: () => {
@@ -188,9 +198,12 @@ export const useReader = create<ReaderState>((set, get) => ({
     const next: Progress = { ...cur, mark: undefined, updatedAt: Date.now() };
     set({ progress: next });
     syncToLibrary(next.bookId, next);
-    pendingProgress = next;
-    if (progressTimer) window.clearTimeout(progressTimer);
-    progressTimer = window.setTimeout(flushProgress, 120);
+    if (progressTimer) {
+      window.clearTimeout(progressTimer);
+      progressTimer = null;
+    }
+    pendingProgress = null;
+    ipc.progress.save(next).catch(() => {});
   },
 
   createNote: async (input) => {

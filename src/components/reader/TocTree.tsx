@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { activeRoot as findActiveRoot, findTocPath, type TocNode, type TocTree as TocTreeData } from '@/lib/toc';
 
@@ -16,7 +16,7 @@ interface TocTreeProps {
 }
 
 /** 目录有几层就画几层。之前写死「章 → 节 → 小节」三层，第四层起直接丢失。 */
-export function TocTree({
+export const TocTree = memo(function TocTree({
   tree,
   active,
   onJump,
@@ -198,6 +198,19 @@ export function TocTree({
     );
   };
 
+  // 左侧窄栏只渲染当前章附近的一小段：上千章的网文也不会拖慢翻页
+  const railWindow = useMemo(() => {
+    if (mode !== 'rail') return null;
+    const roots = tree.roots;
+    if (roots.length <= 48) return null;
+    const idx = Math.max(0, roots.findIndex((r) => r.key === activeRootKey));
+    const start = Math.max(0, idx - 16);
+    const end = Math.min(roots.length, idx + 25);
+    return { start, end, above: start, below: roots.length - end };
+  }, [mode, tree.roots, activeRootKey]);
+
+  const rootsToRender = railWindow ? tree.roots.slice(railWindow.start, railWindow.end) : tree.roots;
+
   return (
     <div
       ref={listRef}
@@ -205,7 +218,13 @@ export function TocTree({
       data-mode={mode}
       data-subsections={showSubsections || undefined}
     >
-      {tree.roots.map((root) => renderNode(root, 0))}
+      {railWindow && railWindow.above > 0 && (
+        <p className="toc-rail-more">更早 {railWindow.above} 章 · 点「全部」查看完整目录</p>
+      )}
+      {rootsToRender.map((root) => renderNode(root, 0))}
+      {railWindow && railWindow.below > 0 && (
+        <p className="toc-rail-more">后面还有 {railWindow.below} 章 · 点「全部」查看完整目录</p>
+      )}
     </div>
   );
-}
+});
