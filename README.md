@@ -362,7 +362,7 @@
 - **GitHub 源码包**：https://github.com/keziea/MoQi/archive/refs/heads/main.zip
 - 也可以直接 `git clone https://gitee.com/azs_A/MoQi.git`
 
-**想看历史版本？** 各版本的改动说明在下面的更新记录里；旧版安装包因 Gitee 附件容量限制，只保留最近几个版本，更早的请看 [GitHub Releases](https://github.com/keziea/MoQi/releases)。
+**想看历史版本？** 各版本的改动说明在下面的更新记录里；Gitee 每个仓库的发行版附件总容量上限为 1GB，v0.12.0 的离线翻译包分片（约 651MB）加上两个安装包已占 822.8MB，因此 Gitee 上只保留当前这一版的安装包，更早版本的安装包请看 [GitHub Releases](https://github.com/keziea/MoQi/releases)（所有版本的 tag、源码包与更新说明仍保留在 Gitee）。
 
 ### 第一次用，三步就会
 
