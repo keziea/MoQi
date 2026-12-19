@@ -11,6 +11,23 @@ files:
   - dist-electron/**/*
   - package.json
   - '!**/*.map'
+  # 离线翻译只用到 onnxruntime-node 的 Windows x64 原生库：其它平台（~150MB）、
+  # Web 版 onnxruntime-web（~90MB）、transformers 的浏览器/wasm 构建都不进安装包，
+  # 否则安装包会超过 Gitee 单附件 100MB 上限。
+  - '!**/node_modules/onnxruntime-node/bin/napi-v3/darwin/**'
+  - '!**/node_modules/onnxruntime-node/bin/napi-v3/linux/**'
+  - '!**/node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**'
+  # DirectML.dll（~18MB）只有 DirectML GPU 推理用，翻译走 CPU，不需要
+  - '!**/node_modules/onnxruntime-node/bin/napi-v3/win32/x64/DirectML.dll'
+  - '!**/node_modules/onnxruntime-web/**'
+  - '!**/node_modules/@huggingface/transformers/dist/*.wasm'
+  - '!**/node_modules/@huggingface/transformers/dist/*.mjs'
+  - '!**/node_modules/@huggingface/transformers/dist/transformers.js'
+  - '!**/node_modules/@huggingface/transformers/dist/transformers.min.js'
+  - '!**/node_modules/@huggingface/transformers/dist/transformers.web.js'
+  - '!**/node_modules/@huggingface/transformers/dist/transformers.web.min.js'
+  - '!**/node_modules/@huggingface/transformers/src/**'
+  - '!**/node_modules/@huggingface/transformers/types/**'
 
 # 不用 asar：避免无签名环境下 asar 完整性校验拒绝加载
 asar: false
@@ -18,6 +35,10 @@ asar: false
 extraResources:
   - from: build/icon.ico
     to: icon.ico
+  # 说明：离线翻译模型（NLLB-200 distilled 600M，ONNX int8，约 850MB）不再打进安装包——
+  # Gitee 发行版单个附件上限 100MB、单仓库附件 1GB，850MB 的安装包既传不上去也装不下。
+  # 模型改由 scripts/build-translate-pack.js 切成 14 个 ≤92MB 的 .gzpart 分片随发行版发布，
+  # 软件首次启动（联网时）自动在后台下载装好，之后全程离线（见 electron/translate.ts）。
 
 win:
   icon: build/icon.ico

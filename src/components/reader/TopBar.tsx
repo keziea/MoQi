@@ -16,6 +16,7 @@ interface Props {
   navOpen: boolean;
   onToggleNav: () => void;
   onCompose: () => void;
+  onTranslate: () => void;
 }
 
 export function TopBar({
@@ -30,6 +31,7 @@ export function TopBar({
   navOpen,
   onToggleNav,
   onCompose,
+  onTranslate,
 }: Props) {
   const [dim, setDim] = useState(false);
 
@@ -132,6 +134,11 @@ export function TopBar({
             aria-label="搜索全书"
           >
             <Icon name="search" size={18} />
+          </button>
+        </Tip>
+        <Tip label="翻译（离线 · 202 种语言）">
+          <button className="icon-btn" onClick={onTranslate} aria-label="翻译">
+            <Icon name="translate" size={19} />
           </button>
         </Tip>
         <div className="mx-1 h-4 w-[1px]" style={{ background: 'var(--line)' }} />

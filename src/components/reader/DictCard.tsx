@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@/components/ui/Icon';
-import type { LookupResult } from '@/lib/dict';
+import { quickReadingOf, type LookupResult } from '@/lib/dict';
+import { summarizeIds } from '@/lib/ids';
 import type { VocabEntry } from '@shared/models';
 
 export interface DictAnchor {
@@ -159,6 +160,20 @@ export function DictCard({
     charInfo.senses.length === 0 &&
     (!!charInfo.kangxi || !!charInfo.en);
 
+  const ids = useMemo(
+    () => (charInfo && charInfo.structure ? summarizeIds(charInfo.structure) : null),
+    [charInfo]
+  );
+  // 拆字部件 + 部件读音：本字没查到读音时，可参考这些部件怎么读
+  const partHints = useMemo(
+    () =>
+      (ids?.components ?? [])
+        .map((ch) => ({ ch, reading: quickReadingOf(ch) }))
+        .filter((p) => !!p.reading)
+        .slice(0, 4),
+    [ids]
+  );
+  const noReading = !!charInfo && charInfo.readings.length === 0;
   const vocabList = useMemo(() => [...vocab].sort((a, b) => b.at - a.at), [vocab]);
 
   return (
@@ -247,6 +262,12 @@ export function DictCard({
                   >
                     {loading ? '正在翻字典…' : reading || '—'}
                   </p>
+                  {!loading && charInfo && noReading && partHints.length > 0 && (
+                    <p className="dict-reading-hint">
+                      按部件参考读音：
+                      {partHints.map((p) => `${p.ch} ${p.reading}`).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <button className="dict-icon-btn" type="button" onClick={onClose} aria-label="关闭">
                   <Icon name="close" size={16} />
@@ -277,11 +298,36 @@ export function DictCard({
                       <div className="dict-meta">
                         {charInfo.radical && <span>部首 {charInfo.radical}</span>}
                         {charInfo.strokes > 0 && <span>{charInfo.strokes} 画</span>}
-                        {charInfo.structure && <span>拆字 {charInfo.structure}</span>}
                         {charInfo.codepoint && (
                           <span className="dict-meta-code" title="Unicode 码位">
                             Unicode {charInfo.codepoint}
                           </span>
+                        )}
+                      </div>
+                    )}
+
+                    {charInfo && ids && (
+                      <div className="dict-structure">
+                        <span className="dict-label">拆字</span>
+                        <div className="dict-structure-row">
+                          {ids.layout && <span className="dict-structure-layout">{ids.layout}</span>}
+                          <span className="dict-structure-expr">{ids.expr}</span>
+                        </div>
+                        {ids.components.length > 0 && (
+                          <div className="dict-parts" aria-label="字形部件，点击查看部件">
+                            {ids.components.map((ch) => (
+                              <button
+                                key={ch}
+                                type="button"
+                                className="dict-part"
+                                onClick={() => onLookupChar(ch)}
+                                title={`查看部件「${ch}」`}
+                              >
+                                <b>{ch}</b>
+                                {quickReadingOf(ch) && <i>{quickReadingOf(ch)}</i>}
+                              </button>
+                            ))}
+                          </div>
                         )}
                       </div>
                     )}

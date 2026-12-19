@@ -78,7 +78,26 @@ const api = {
     setFullScreen: (on: boolean) => ipcRenderer.invoke('win:setFullScreen', { on }),
     isFullScreen: () => ipcRenderer.invoke('win:isFullScreen'),
   },
+  translate: {
+    status: () => ipcRenderer.invoke('translate:status'),
+    warmup: () => ipcRenderer.invoke('translate:warmup'),
+    text: (req: unknown) => ipcRenderer.invoke('translate:text', req),
+    downloadPack: () => ipcRenderer.invoke('translate:downloadPack'),
+    cancelDownload: () => ipcRenderer.invoke('translate:cancelDownload'),
+    reset: () => ipcRenderer.invoke('translate:reset'),
+    seen: () => ipcRenderer.invoke('translate:seen'),
+  },
   on: {
+    translateProgress: (cb: (p: unknown) => void) => {
+      const listener = (_: unknown, p: unknown) => cb(p);
+      ipcRenderer.on('translate:progress', listener);
+      return () => ipcRenderer.removeListener('translate:progress', listener);
+    },
+    translatePackProgress: (cb: (p: unknown) => void) => {
+      const listener = (_: unknown, p: unknown) => cb(p);
+      ipcRenderer.on('translate:pack-progress', listener);
+      return () => ipcRenderer.removeListener('translate:pack-progress', listener);
+    },
     scanProgress: (cb: (p: { done: number; total: number; title: string }) => void) => {
       const listener = (_: unknown, p: { done: number; total: number; title: string }) => cb(p);
       ipcRenderer.on('library:scanProgress', listener);

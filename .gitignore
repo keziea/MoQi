@@ -20,8 +20,11 @@ _待删除/
 mt*/
 win-unpacked/
 
-# 安装包 / 绿色版压缩包：走 GitHub / Gitee Release 附件，不进 Git 历史
+# 安装包 / 绿色版压缩包 / 离线翻译包分片：走 GitHub / Gitee Release 附件，不进 Git 历史
 release/
+
+# 离线翻译模型（NLLB-200 约 850MB，构建时下载 / 分片上传发行版，不入库）
+translate-model/
 
 # Electron 打包二进制，源码仓库只存代码，不存编译产物
 *.asar

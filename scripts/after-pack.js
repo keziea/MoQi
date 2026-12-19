@@ -39,8 +39,50 @@ function findRcedit() {
   return scored.length ? scored[0].rcedit : null;
 }
 
+/**
+ * 为安装包瘦身（Gitee 单附件上限 100MB）：
+ *   · transformers 的 sharp 图片库（libvips DLL 约 19MB）只有图像任务才会用到，
+ *     翻译用不上。删掉真 sharp 和 @img，放一个一被调用就报错的空壳，
+ *     这样 transformers.node.cjs 顶层 require('sharp') 照常成功，离线翻译不受影响。
+ *   · onnxruntime 的 DirectML.dll（约 18MB）只有 GPU 直连推理才用，CPU 推理不需要，
+ *     由 electron-builder.yml 的 files 过滤排除。
+ */
+function pruneForSize(outDir) {
+  const nm = path.join(outDir, 'resources', 'app', 'node_modules');
+  const sharpDir = path.join(nm, 'sharp');
+  const imgDir = path.join(nm, '@img');
+  if (!fs.existsSync(sharpDir)) return 0;
+  let saved = 0;
+  const dirSize = (p) => {
+    let s = 0;
+    for (const e of fs.readdirSync(p, { withFileTypes: true })) {
+      const f = path.join(p, e.name);
+      s += e.isDirectory() ? dirSize(f) : fs.statSync(f).size;
+    }
+    return s;
+  };
+  saved += dirSize(sharpDir);
+  if (fs.existsSync(imgDir)) saved += dirSize(imgDir);
+  fs.rmSync(sharpDir, { recursive: true, force: true });
+  fs.rmSync(imgDir, { recursive: true, force: true });
+  fs.mkdirSync(sharpDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(sharpDir, 'package.json'),
+    JSON.stringify({ name: 'sharp', version: '0.34.1', main: 'index.js' }, null, 2),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(sharpDir, 'index.js'),
+    '// 墨栖：安装包里移除了 sharp 图片库（约 19MB，翻译与阅读都用不到），仅保留空壳让 require 成功。\nmodule.exports = function sharp() { throw new Error("当前版本未包含图片处理组件 sharp"); };\nmodule.exports.cache = function () {};\n',
+    'utf8'
+  );
+  console.log(`[after-pack] 移除 sharp / @img 图片库，安装包减小约 ${(saved / 1048576).toFixed(1)}MB`);
+  return saved;
+}
+
 exports.default = async function afterPack(context) {
   const outDir = context.appOutDir;
+  pruneForSize(outDir);
   const candidates = fs
     .readdirSync(outDir)
     .filter((n) => n.toLowerCase().endsWith('.exe') && !n.startsWith('__'));

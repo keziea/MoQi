@@ -2,7 +2,7 @@
 
 > **任何人（包括 AI）接手本项目，只读这一个文件，就应当知道：这是什么、该读哪些文档、什么不能动、改了什么会牵连什么。**
 >
-> 最后更新：2026-12-19 · 版本 v0.11.0
+> 最后更新：2026-12-19 · 版本 v0.12.0
 
 ---
 
@@ -160,7 +160,8 @@ E:/VibeCoding/MoQi-main/MoQi-main/
 | 左侧导航栏 | ✅ 完成 · 248px 覆盖式 / 282px 抽屉；品牌头、当前书卡、计时卡、阅读统计入口；整栏可滚动 |
 | 目录系统 | ✅ 完成 · 严格使用文件自带 NCX：9 章 / 26 节 / 107 小节，共 142 条；默认展开当前章（前言时展开第 1 章）；当前摘要、搜索、已读态 |
 | 笔记系统 | ✅ 完成（划词 4 色 / 顶栏写整段 / 跨段 / 导航栏写笔记 / 导出） |
-| 查字与字词卡 | ✅ v0.11 · 全字库离线词典 v2：103,000 汉字（扩展 A–J）+ 54,410 词语；读音 44,368 / 部首 102,933 / 笔画 103,000 / 现代释义 14,810 / 康熙 35,491 / 英文 23,310 / 关联字形 15,078 / 多语言读音 63,083；字词卡展示 Unicode、康熙/英文/兜底说明、其他读音、可点关联字形；修复扩展区代理对命中；回归 35 项全过 |
+| 查字与字词卡 | ✅ v0.12 · 全字库离线词典 v3：103,000 汉字（扩展 A–J）+ **80,806 词条**（现代汉语词典 54,402 + 成语 26,404）；读音 45,594 / 部首 102,933 / 笔画 103,000 / 关联字形 15,078；**8 万词条无拼音数 = 0**（修好括号拼音 `（fēn•fù）` 与大写声调 `Àoyùnhuì` 解析）；`src/lib/ids.ts` 解析 IDS 拆字（龘 = 上下结构 龍 + 龖，部件可点），缺读音给部件参考读音；回归 35 项全过 |
+| 离线翻译 | ✅ v0.12 · `electron/translate.ts`（主进程 `@huggingface/transformers` + `onnxruntime-node`，NLLB-200 distilled 600M ONNX int8，202 语言，`allowRemoteModels=false` 纯本地）；`TranslatePanel.tsx`（自动识别语种 / 202 目标语言 / 对调 / 复制 / 进度 / 安装引导）；入口：顶栏「翻译」、段落操作坞「翻译」、划词「翻译」；中文译文全角标点润色；长文 ≤420 字按句切块；缓存命中 0ms；首次加载约 10 秒、每句 2–4 秒；离线包 14 个 `.gzpart` 分片（650.8MB）上传 Gitee 发行版，首次联网启动自动 `autoInstallOfflinePack()` 装到 `Data/translate-model`，也可面板一键下载；回归 21 项 + 打包产物 11 项全过 |
 | 版本可见性 | ✅ v0.9.1 · 工作台右上角 `vX` 胶囊、侧栏版本号、阅读设置「关于墨栖」；面板含版本、正式版/开发版、Electron/Chromium/Node、系统、数据目录、发行版入口、复制版本信息；版本只来自 `app.getVersion()` |
 | 计时与数据面板 | ✅ 完成 · 实时 mm:ss、今天/这本书今天、暂停/重置、今日小结、四类统计模板、按书明细、7 天图、累计 |
 | 设置与主题（4 套） | ✅ 完成（含翻页方式、顶栏自动淡出） |
@@ -169,8 +170,8 @@ E:/VibeCoding/MoQi-main/MoQi-main/
 | 续读位置与标记 | ✅ v0.10.1 · `blockId + offset` 精确到页顶字符；点段落只开操作坞不自动标记，「读到这 / 取消标记」可反复切换且不关坞、不改位置；Ctrl+B 支持章标题页与操作坞目标；滚动模式「回到那里」按可见性显隐；回归 44 项 + 细节 16 项全过 |
 | 大文件性能 | ✅ v0.10 · 分段分页（≤80 块/6000 字）+ 离屏量页缓存 + 分段虚拟滚动；5.2MB 约 1s 出正文、15.7MB 约 4.4s 就绪、翻页 5–12ms；5MB 解码 1.4s→0.11s |
 | 视觉升级 | ✅ v0.10.1 · 四套主题新 token；工作台/书架/阅读页/导航/抽屉/操作坞统一纸墨装帧；操作坞「已标记」状态与暖色边框、让开标记外扩 18px、ResizeObserver 跟随重排；弹层键盘不穿透 |
-| 打包发布 | ✅ v0.11.0 安装包（82.1MB）与绿色版（77.1MB）已构建到 `release/` 并上传 Gitee 发行版 v0.11.0（id 1479523）；按 `--clean-old --keep-old=2` 清理 v0.9.1 旧附件释放约 146.4MB，保留 v0.10.1 / v0.10.0；`npm test`、`check:version -- --assets`、端到端 44+16+35+9+12 项全过 |
-| README 顶部 | ✅ v0.11.0 · logo + 项目名 + 两个 420px 大下载按钮（`docs/assets/download-installer.png` / `download-portable.png`，点击直接下载 Gitee v0.11.0 安装包/绿色版）；源码包与历史版本说明在下载区 |
+| 打包发布 | ✅ v0.12.0 安装包（89.0MB）与绿色版（约 83MB）已构建到 `release/`，上传 Gitee 发行版 v0.12.0：两个安装包 + 14 个离线翻译包分片 `tr-0.12.0-*.gzpart`（合计 650.8MB）；为腾 1GB 附件配额按 `--clean-old --keep-old=0` 清理全部旧附件（v0.11.0 及更早安装包，tag/源码/说明保留）；安装包瘦身：排其它平台 onnxruntime、onnxruntime-web、DirectML.dll、transformers 浏览器包，after-pack 替换 sharp/@img 为空壳；`npm test`、`check:version -- --assets`、端到端全部通过 |
+| README 顶部 | ✅ v0.12.0 · logo + 项目名 + 两个 420px 大下载按钮（`docs/assets/download-installer.png` / `download-portable.png`，点击直接下载 Gitee v0.12.0 安装包/绿色版）；源码包与历史版本说明在下载区；新增离线翻译截图 `docs/screenshots/11-translate.png` |
 
 **已验证的关键指标（2026-11-27）**
 
@@ -217,7 +218,8 @@ E:/VibeCoding/MoQi-main/MoQi-main/
 | 位置 | 作用 | 是否进 Git |
 |---|---|---|
 | `src/` `electron/` `shared/` `docs/` `scripts/` `build/` | 真正的源码与文档 | 是 |
-| `release/` | 对外发布的安装版与 7z 解压版（当前 v0.11.0），作为 GitHub / Gitee Release 附件上传；**体积大，不入 Git** | 否 |
+| `release/` | 对外发布的安装版、7z 解压版与离线翻译包分片（当前 v0.12.0），作为 GitHub / Gitee Release 附件上传；**体积大，不入 Git** | 否 |
+| `translate-model/` | 离线翻译模型（NLLB-200，约 850MB，不入 Git）；由 `scripts/fetch-translate-model.js` 下载；`scripts/build-translate-pack.js` 把它切成分片放进 `release/translate-pack/` | 否 |
 | `_待删除/` | 清理缓冲区。删除一律**先移进来观察**，确认几天没问题再清空 | 否（`_待删除/` 已忽略） |
 | `out-*/` `dist/` `dist-electron/` | 构建中间产物，可随时用 `npm run build` / `npm run dist` 重新生成 | 否 |
 | `node_modules/` `.git/` | 依赖与全部版本历史，**不得删除** | 否 / 是 |

@@ -45,6 +45,7 @@ type IconName =
   | 'flame'
   | 'volume'
   | 'dictionary'
+  | 'translate'
   | 'arrow-up-right';
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -265,6 +266,14 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v18H6.6A1.6 1.6 0 0 1 5 19.4V4.6Z" />
       <path d="M8.6 3v18" />
       <path d="M12.4 8.4h3.2M12.4 12h3.2" />
+    </>
+  ),
+  translate: (
+    <>
+      <path d="M4 5h8M8 3v2M10.5 5c-.7 3.2-2.6 5.8-6 7.4" />
+      <path d="M6 7.2c.8 2.1 2.7 3.8 5.6 4.6" />
+      <path d="m13.5 20 3.5-8 3.5 8" />
+      <path d="M14.8 17.2h4.4" />
     </>
   ),
   'arrow-up-right': (

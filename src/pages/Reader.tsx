@@ -26,6 +26,7 @@ import { SettingsPanel } from '@/components/reader/SettingsPanel';
 import { SearchPanel } from '@/components/reader/SearchPanel';
 import { ParaDock } from '@/components/reader/ParaDock';
 import { DictCard, type DictAnchor } from '@/components/reader/DictCard';
+import { TranslatePanel } from '@/components/reader/TranslatePanel';
 import { NoteScopeDialog } from '@/components/reader/NoteScopeDialog';
 import { briefOf, lookupChar, lookupWord, preloadDict, readingOf, type LookupResult } from '@/lib/dict';
 import { hitCharAt } from '@/lib/textHit';
@@ -111,6 +112,11 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
   } | null>(null);
   const [scope, setScope] = useState<{ block: Block; chapter: Chapter } | null>(null);
   const [finishHint, setFinishHint] = useState(false);
+  const [translate, setTranslate] = useState<{ open: boolean; text: string; nonce: number }>({
+    open: false,
+    text: '',
+    nonce: 0,
+  });
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishSummary, setFinishSummary] = useState<FinishedSummary | null>(null);
   const [editor, setEditor] = useState<{
@@ -448,6 +454,20 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     lookupSeq.current += 1;
   }, []);
 
+  /** 打开离线翻译面板：带入原文（空则让用户自己输入 / 粘贴） */
+  const openTranslate = useCallback(
+    (text: string) => {
+      setSelection(null);
+      window.getSelection()?.removeAllRanges();
+      setScope(null);
+      setEditor(null);
+      closeDock();
+      setTranslate((prev) => ({ open: true, text: text || '', nonce: prev.nonce + 1 }));
+      lastToolbarClose.current = Date.now();
+    },
+    [closeDock]
+  );
+
   /** 打开字词卡：先定位到正文栏外侧，再异步取词条 */
   const openLookup = useCallback(
     async (
@@ -753,6 +773,9 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
       const target = e.target as HTMLElement;
       const typing = /^(INPUT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable;
 
+      // 翻译面板（Sheet）打开时：Esc 由面板自己处理，其余全局快捷键一律不穿透
+      if (translate.open) return;
+
       // 弹层（选句记笔记 / 笔记编辑 / 读完庆祝 / 图片放大）打开时，
       // 键盘只负责用 Esc 关掉最上层，绝不穿透去翻页、切面板或退出阅读页。
       const modalOpen = !!(scope || editor || finishOpen || lightbox);
@@ -892,7 +915,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [panel, setPanel, settings.fontSize, update, selection, onBack, book, isPaged, prevPage, nextPage, navOpen, card, lens, dock, editor, scope, finishOpen, lightbox, toggleMark]);
+  }, [panel, setPanel, settings.fontSize, update, selection, onBack, book, isPaged, prevPage, nextPage, navOpen, card, lens, dock, editor, scope, finishOpen, lightbox, translate.open, toggleMark]);
 
   // 读到接近结尾时，提供「标记读完」的入口（不自动判定）
   const ratioNow = useReader((s) => s.progress?.ratio ?? 0);
@@ -1083,6 +1106,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
         navOpen={navOpen}
         onToggleNav={() => setNavOpen((v) => !v)}
         onCompose={composeNote}
+        onTranslate={() => openTranslate('')}
       />
 
       {tocTree && (
@@ -1236,6 +1260,7 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
           onLookup={toggleLens}
           onMark={() => toggleMark(dock.block, dock.chapter)}
           onNote={() => openScope(dock.block, dock.chapter)}
+          onTranslate={() => openTranslate(dock.block.text)}
           onClose={closeDock}
         />
       )}
@@ -1338,6 +1363,16 @@ export function Reader({ bookId, onBack, openTarget }: Props) {
           }
         }}
         onLookup={lookupFromSelection}
+        onTranslate={() => {
+          if (selection) openTranslate(selection.text);
+        }}
+      />
+
+      <TranslatePanel
+        open={translate.open}
+        seedText={translate.text}
+        seedNonce={translate.nonce}
+        onClose={() => setTranslate((prev) => ({ ...prev, open: false }))}
       />
 
       <NoteEditor

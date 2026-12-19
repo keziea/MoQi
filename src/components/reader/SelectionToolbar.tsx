@@ -16,12 +16,13 @@ interface Props {
   onComment: () => void;
   onCopy: () => void;
   onLookup: () => void;
+  onTranslate?: () => void;
 }
 
-export function SelectionToolbar({ open, rect, onPick, onComment, onCopy, onLookup }: Props) {
+export function SelectionToolbar({ open, rect, onPick, onComment, onCopy, onLookup, onTranslate }: Props) {
   if (!rect) return null;
 
-  const width = 348;
+  const width = onTranslate ? 404 : 348;
   const centerX = rect.left + rect.width / 2;
   const left = Math.max(12, Math.min(window.innerWidth - width - 12, centerX - width / 2));
   const top = Math.max(12, rect.top - 48);
@@ -46,6 +47,17 @@ export function SelectionToolbar({ open, rect, onPick, onComment, onCopy, onLook
             <Icon name="dictionary" size={13} />
             查词
           </button>
+
+          {onTranslate && (
+            <button
+              className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-accent transition-colors hover:bg-[var(--accent-soft)]"
+              onClick={onTranslate}
+              title="把选中的文字翻译成中文（离线）"
+            >
+              <Icon name="translate" size={13} />
+              翻译
+            </button>
+          )}
 
           <div className="mx-1 h-4 w-[1px]" style={{ background: 'var(--line)' }} />
 

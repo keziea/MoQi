@@ -267,11 +267,67 @@ export interface MoqiApi {
     setFullScreen(on: boolean): Promise<boolean>;
     isFullScreen(): Promise<boolean>;
   };
+  translate: {
+    status(): Promise<TranslateStatus>;
+    warmup(): Promise<{ ok: boolean; error?: string }>;
+    text(req: TranslateRequest): Promise<TranslateResponse>;
+    downloadPack(): Promise<{ ok: boolean; error?: string }>;
+    cancelDownload(): Promise<boolean>;
+    reset(): Promise<{ ok: boolean }>;
+    seen(): Promise<boolean>;
+  };
   on: {
     scanProgress(cb: (p: ScanProgress) => void): () => void;
     backupProgress(cb: (p: BackupProgress) => void): () => void;
     locationProgress(cb: (p: RelocateProgress) => void): () => void;
+    translateProgress(cb: (p: TranslateProgress) => void): () => void;
+    translatePackProgress(cb: (p: TranslatePackProgress) => void): () => void;
   };
+}
+
+export interface TranslateStatus {
+  installed: boolean;
+  ready: boolean;
+  loading: boolean;
+  error: string | null;
+  bundled: boolean;
+  canDownload: boolean;
+  downloading: boolean;
+  downloadPercent: number | null;
+  modelDir: string;
+}
+
+export interface TranslateRequest {
+  text: string;
+  from?: string;
+  to?: string;
+}
+
+export interface TranslateResponse {
+  ok: boolean;
+  text: string;
+  from: string;
+  to: string;
+  detected: boolean;
+  cached: boolean;
+  elapsedMs: number;
+  error?: string;
+}
+
+export interface TranslateProgress {
+  phase: 'loading' | 'translate' | 'ready' | 'done';
+  done?: number;
+  total?: number;
+  percent?: number | null;
+}
+
+export interface TranslatePackProgress {
+  phase: 'download' | 'done' | 'error';
+  percent?: number | null;
+  doneBytes?: number;
+  totalBytes?: number;
+  file?: string;
+  error?: string;
 }
 
 declare global {

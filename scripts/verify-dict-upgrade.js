@@ -18,7 +18,7 @@ const SAMPLE_DIR = path.join(SAMPLE_ROOT, '墨栖书库'); fs.mkdirSync(SAMPLE_D
 const paras = [
   '第1章 字库升级',
   '',
-  '【生僻】龘 㐀 𠮷 𪚥 䶮 𬭚 𰻞 〇 这几个字以前查不到。',
+  '【生僻】龘 㐀 𠮷 𪚥 䶮 𬭚 𰻞 〇 㐃 这几个字以前查不到。',
   '',
   '【词语】鲸鱼在深海里游，姥爷在灯下讲从前的故事；魑魅魍魉，爨桂炊玉，都是纸上的字。',
   '',
@@ -51,22 +51,24 @@ const js = (win, c) => win.webContents.executeJavaScript(c);
 const dict = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/assets/dict/dict.json'), 'utf8'));
 const charKeys = Object.keys(dict.chars);
 const wordKeys = Object.keys(dict.words);
-check(dict.v === 2, 'D1 词典结构版本 v2', dict.v);
+check(dict.v === 3, 'D1 词典结构版本 v3', dict.v);
 check(charKeys.length >= 103000, 'D2 汉字覆盖 10 万+（含扩展区）', charKeys.length);
-check(wordKeys.length >= 54000, 'D3 词语覆盖 5.4 万+', wordKeys.length);
-const stat = { readings: 0, radical: 0, strokes: 0, modern: 0, kangxi: 0, en: 0, variants: 0, misc: 0 };
+check(wordKeys.length >= 80000, 'D3 词语 + 成语覆盖 8 万+', wordKeys.length);
+const stat = { readings: 0, radical: 0, strokes: 0, structure: 0, modern: 0, kangxi: 0, en: 0, variants: 0, misc: 0 };
 for (const k of charKeys) {
   const t = dict.chars[k];
   if (String(t[0] || '').trim()) stat.readings++;
   if (String(t[1] || '').trim()) stat.radical++;
   if (Number(t[2]) > 0) stat.strokes++;
+  if (String(t[3] || '').trim()) stat.structure++;
   if (String(t[4] || '').trim()) stat.modern++;
   if (String(t[5] || '').trim()) stat.en++;
   if (String(t[6] || '').trim()) stat.variants++;
   if (String(t[7] || '').trim()) stat.misc++;
   if (String(t[8] || '').trim()) stat.kangxi++;
 }
-check(stat.readings >= 44000, 'D4 有普通话读音的字 ≥ 4.4 万', stat.readings);
+check(stat.readings >= 45000, 'D4 有普通话读音的字 ≥ 4.5 万', stat.readings);
+check(stat.structure >= 86000, 'D4b 有字形拆解（IDS）的字 ≥ 8.6 万', stat.structure);
 check(stat.radical >= 102000, 'D5 有部首的字 ≥ 10.2 万', stat.radical);
 check(stat.strokes >= 102000, 'D6 有笔画的字 ≥ 10.2 万', stat.strokes);
 check(stat.modern >= 14800, 'D7 现代汉语释义 ≥ 1.48 万', stat.modern);
@@ -76,7 +78,7 @@ check(stat.strokes === charKeys.length && stat.readings + stat.kangxi + stat.en 
 const rareExpect = {
   '龘': { read: 'dá', strokes: 48, radical: '龍' },
   '㐀': { read: 'qiū', strokes: 5, kangxi: true, en: true },
-  '𠮷': { strokes: 6, variants: '吉', misc: '日' },
+  '𠮷': { read: 'jí', strokes: 6, variants: '吉', misc: '日' },
   '𪚥': { read: 'zhé', strokes: 64, en: true },
   '䶮': { read: 'yǎn', variants: '龑' },
   '𬭚': { read: 'chún', strokes: 13, variant: '錞' },
@@ -98,6 +100,9 @@ for (const [ch, exp] of Object.entries(rareExpect)) {
   check(ok, `D11 生僻字条目 ${ch}`, JSON.stringify(t));
 }
 check(!!dict.words['鲸鱼'] && ('鲸鱼' in dict.words), 'D12 新增词条「鲸鱼」已收录', dict.words['鲸鱼']?.[0]);
+check(!!dict.words['阿鼻地狱'] && String(dict.words['阿鼻地狱'][1]).includes('佛教'), 'D13 成语「阿鼻地狱」已收入（含拼音与释义）', dict.words['阿鼻地狱']?.[0]);
+check(!!dict.words['画蛇添足'] && String(dict.words['画蛇添足'][1]).includes('多余'), 'D14 成语「画蛇添足」已收入', dict.words['画蛇添足']?.[0]);
+check(String(dict.chars['龘'][3]) === '⿱龍龖' && String(dict.chars['𬭚'][3]) === '⿰钅享' && String(dict.chars['㐀'][3]) === '⿱卝一', 'D15 字形拆解字段正确', [dict.chars['龘'][3], dict.chars['𬭚'][3], dict.chars['㐀'][3]].join(' '));
 
 // ───── Electron UI 检查 ─────
 app.on('browser-window-created', (_e, win) => {
@@ -149,6 +154,8 @@ app.on('browser-window-created', (_e, win) => {
               misc: c.querySelector('.dict-misc-grid')?.innerText?.replace(/\\s+/g, ' ') || '',
               variants: c.querySelector('.dict-variants')?.innerText?.replace(/\\s+/g, ' ') || '',
               rare: c.querySelector('.dict-empty--rare')?.innerText?.replace(/\\s+/g, ' ') || '',
+              structure: c.querySelector('.dict-structure')?.innerText?.replace(/\\s+/g, ' ') || '',
+              hint: c.querySelector('.dict-reading-hint')?.innerText?.replace(/\\s+/g, ' ') || '',
               error: c.querySelector('.dict-error')?.innerText?.replace(/\\s+/g, ' ') || '',
               empty: c.querySelector('.dict-empty:not(.dict-empty--rare)')?.innerText?.replace(/\\s+/g, ' ') || '',
             };
@@ -176,13 +183,28 @@ app.on('browser-window-created', (_e, win) => {
 
       c = await clickChar('𠮷');
       check(!!c && c.meta.includes('口') && c.meta.includes('6 画') && c.meta.includes('U+20BB7'), 'U5 查扩展 B「𠮷」：部首口 / 6 画 / U+20BB7', JSON.stringify(c));
-      check(!!c && c.reading.includes('读音资料未收') && c.rare.includes('已收录这个字的基本字形资料') && !c.error, 'U6 缺读音的扩展区字有清晰说明，不报「暂未收录」', JSON.stringify(c));
+      check(!!c && c.reading === 'jí', 'U5b 「𠮷」由异体字「吉」继承读音 jí', c?.reading);
+      check(!!c && c.structure.includes('上下结构') && c.structure.includes('土') && c.structure.includes('口'), 'U5c 「𠮷」展示拆字（上下结构 土 + 口）', c?.structure);
       check(!!c && c.misc.includes('日') && c.variants.includes('吉'), 'U7 「𠮷」给出日文读音与关联字形「吉」', `${c?.misc} | ${c?.variants}`);
       if (c) {
         await js(win, `document.querySelector('.dict-variants .dict-variant-chip')?.click(); 1`);
         const cj = await readCard('吉');
         check(!!cj && cj.reading.includes('jí') && cj.senses.includes('吉利'), 'U8 点关联字形「吉」→ 切到「吉」的完整字条', JSON.stringify(cj));
       }
+
+      c = await clickChar('龘');
+      // v0.12 起拆字区不再输出原始 IDS 串（⿱龍龖），改成「结构名 + 人话表达式 + 可点部件」。
+      check(!!c && c.structure.includes('上下结构') && c.structure.includes('龍 + 龖'), 'U8b 「龘」拆字：上下结构，表达式「龍 + 龖」', c?.structure);
+      if (c) {
+        const parts = await js(win, `[...document.querySelectorAll('.dict-card .dict-part b')].map((b) => b.textContent || '')`);
+        check(Array.isArray(parts) && parts.includes('龍') && parts.includes('龖'), 'U8d 「龘」拆字部件渲染为可点按钮（龍 / 龖）', JSON.stringify(parts));
+        await js(win, `document.querySelector('.dict-card .dict-part')?.click(); 1`);
+        const cp = await readCard('龍');
+        check(!!cp && cp.reading.includes('lóng'), 'U8e 点部件「龍」→ 切到「龍」字条', JSON.stringify({ t: cp?.term, r: cp?.reading }));
+      }
+
+      c = await clickChar('㐃');
+      check(!!c && c.reading.includes('读音资料未收') && c.structure.includes('上下结构') && c.structure.includes('△') && c.rare.includes('已收录这个字的基本字形资料') && !c.error, 'U8c 缺读音扩展区字「㐃」：有拆字 + 清晰说明，不报「暂未收录」', JSON.stringify({ r: c?.reading, s: c?.structure, rare: c?.rare, hint: c?.hint }));
 
       c = await clickChar('𪚥');
       check(!!c && c.reading === 'zhé' && c.meta.includes('64 画') && c.en.includes('verbose') && c.meta.includes('U+2A6A5'), 'U9 查扩展 B「𪚥」：zhé / 64 画 / 英文释义', JSON.stringify({ r: c?.reading, m: c?.meta, e: c?.en }));
@@ -191,7 +213,7 @@ app.on('browser-window-created', (_e, win) => {
       check(!!c && c.reading === 'yǎn' && c.variants.includes('龑') && c.en.includes('personal names'), 'U10 查扩展 A「䶮」：yǎn / 关联字形龑 / 英文', JSON.stringify({ r: c?.reading, v: c?.variants, e: c?.en }));
 
       c = await clickChar('𬭚');
-      check(!!c && c.reading === 'chún' && c.meta.includes('13 画') && c.meta.includes('U+2CB5A') && c.en.includes('instrument'), 'U11 查扩展 E「𬭚」（修复代理对命中）：chún / U+2CB5A', JSON.stringify({ t: c?.term, r: c?.reading, m: c?.meta, e: c?.en }));
+      check(!!c && c.reading.includes('chún') && c.meta.includes('13 画') && c.meta.includes('U+2CB5A') && c.en.includes('instrument'), 'U11 查扩展 E「𬭚」（修复代理对命中）：chún / U+2CB5A', JSON.stringify({ t: c?.term, r: c?.reading, m: c?.meta, e: c?.en }));
 
       c = await clickChar('𰻞');
       check(!!c && c.reading === 'biáng' && c.meta.includes('58 画') && c.meta.includes('U+30EDE'), 'U12 查扩展 G「𰻞」：biáng / 58 画 / U+30EDE', JSON.stringify({ t: c?.term, r: c?.reading, m: c?.meta }));

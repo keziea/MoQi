@@ -9,11 +9,12 @@ interface Props {
   onLookup: () => void;
   onMark: () => void;
   onNote: () => void;
+  onTranslate: () => void;
   onClose: () => void;
 }
 
 const RAIL_W = 66;
-const RAIL_H = 228;
+const RAIL_H = 280;
 /** 滚动模式下标记底色会向左右各多出 18px，操作坞要让开这段，避免压住高亮 */
 const MARK_SPREAD = 18;
 const RAIL_GAP = 12;
@@ -33,7 +34,7 @@ const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
  * 不跟着点击点上下翻，不压住任何一行正文。窗口太窄、右侧放不下时，
  * 退化为底部居中的横条，仍然是固定位置。
  */
-export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onClose }: Props) {
+export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onTranslate, onClose }: Props) {
   const [pos, setPos] = useState<Pos | null>(null);
 
   const measure = useCallback(() => {
@@ -126,6 +127,14 @@ export function ParaDock({ blockId, lens, marked, onLookup, onMark, onNote, onCl
       active: marked,
       onClick: onMark,
       title: marked ? '取消「读到此处」（Ctrl+B）' : '标记为读到此处（Ctrl+B）',
+    },
+    {
+      key: 'translate',
+      icon: 'translate' as const,
+      label: '翻译',
+      active: false,
+      onClick: onTranslate,
+      title: '把这一段翻译成中文（离线）',
     },
     {
       key: 'note',

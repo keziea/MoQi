@@ -60,6 +60,7 @@ import {
 } from '../store/userdata';
 import { defaultBackupName, exportBackup, getBackupStats, restoreBackup } from '../store/backup';
 import { adoptExternalBooks } from '../store/migrate';
+import { registerTranslateIpc } from '../translate';
 import {
   cancelPendingCleanup,
   cleanupNow,
@@ -343,6 +344,8 @@ async function runScan(silent = false, extraPaths: string[] = []): Promise<BookM
 
 export function registerIpc(): void {
   ensureDirs();
+  // 离线翻译（NLLB-200）：独立模块注册 translate:* 通道
+  registerTranslateIpc();
 
   // ─── 书库 ───
   ipcMain.handle('library:list', () => readLibrary());

@@ -39,6 +39,8 @@ const FREQ_SRC = process.env.MOQI_DICT_FREQ || path.join(SRC_DIR, 'jieba.txt');
 const UNIHAN_SRC = process.env.MOQI_DICT_UNIHAN || path.join(SRC_DIR, 'Unihan.zip');
 const KANGXI_SRC = process.env.MOQI_DICT_KANGXI || path.join(SRC_DIR, 'kx_full.xlsx');
 const CI_SRC = process.env.MOQI_DICT_CI || path.join(SRC_DIR, 'ci.json');
+const IDIOM_SRC = process.env.MOQI_DICT_IDIOM || path.join(SRC_DIR, 'idiom.json');
+const IDS_SRC = process.env.MOQI_DICT_IDS || path.join(SRC_DIR, 'ids.txt');
 const OUT_DIR = path.join(ROOT, 'src', 'assets', 'dict');
 const OUT = path.join(OUT_DIR, 'dict.json');
 
@@ -133,11 +135,24 @@ function parseXdhYcd(text) {
       const head = m[1].trim();
       let rest = m[2].trim();
       rest = rest.replace(/^[¹²³⁴⁵⁶⁷⁸⁹⁰\s]+/, '');
-      const tm = rest.match(/^（[^）]{1,10}）/);
-      if (tm) rest = rest.slice(tm[0].length).trim();
-      const pm = rest.match(/^([a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüêɡ•·\s]+)/);
-      const pinyin = pm ? pm[1].trim() : '';
-      if (pm) rest = rest.slice(pm[1].length).trim();
+      // 读音：有的条目写成（fēn•fù）这种全角括号、有的直接写 Àoyùnhuì（带大写声调字母），
+      // 还可能是「（分付）（fēn•fù）」连续两对括号——先逐对剥括号，只把「整段都是拉丁字母」的当读音；
+      // （方）（口）这类标注照旧剥掉不读音。
+      let pinyin = '';
+      for (let k = 0; k < 3; k++) {
+        const tm = rest.match(/^（([^）]{1,24})）/);
+        if (!tm) break;
+        const inner = tm[1].trim();
+        if (!pinyin && /^[\p{Script=Latin}\s•·]+$/u.test(inner)) pinyin = inner;
+        rest = rest.slice(tm[0].length).trim();
+      }
+      if (!pinyin) {
+        const pm = rest.match(/^([\p{Script=Latin}•·\s]+)/u);
+        if (pm && /\p{Script=Latin}/u.test(pm[1])) {
+          pinyin = pm[1].trim();
+          rest = rest.slice(pm[1].length).trim();
+        }
+      }
       cur = { head, pinyin, text: rest };
     } else if (cur) {
       cur.text += ` ${line}`;
@@ -390,8 +405,10 @@ const uni = new Map(); // char -> info
   await scan('Unihan_IRGSources.txt', ['kRSUnicode', 'kTotalStrokes', 'kCompatibilityVariant']);
   await scan('Unihan_Readings.txt', [
     'kMandarin',
+    'kTGHZ2013',
     'kHanyuPinyin',
     'kXHC1983',
+    'kHanyuPinlu',
     'kCantonese',
     'kJapaneseOn',
     'kJapaneseKun',
@@ -405,11 +422,21 @@ const uni = new Map(); // char -> info
 
   for (const [ch, x] of uni) {
     const raw = x.raw;
-    // 读音：普通话优先 kMandarin，其次 kHanyuPinyin / kXHC1983
-    let readings = pinyinTokens(raw.kMandarin || '');
-    if (!readings.length && raw.kHanyuPinyin) readings = pinyinFromHanyu(raw.kHanyuPinyin);
-    if (!readings.length && raw.kXHC1983) readings = pinyinFromHanyu(raw.kXHC1983);
-    x.readings = [...new Set(readings)].slice(0, 5);
+    // 读音：kMandarin 打头，再补 kTGHZ2013 / kXHC1983 / kHanyuPinyin / kHanyuPinlu 里的其他读法
+    const merged = [];
+    const pushAll = (arr) => {
+      for (const r of arr) {
+        const v = String(r || '').trim().toLowerCase().replace(/ɡ/g, 'g');
+        if (v && !merged.includes(v)) merged.push(v);
+      }
+    };
+    pushAll(pinyinTokens(raw.kMandarin || ''));
+    for (const key of ['kTGHZ2013', 'kXHC1983', 'kHanyuPinyin', 'kHanyuPinlu']) {
+      if (!raw[key]) continue;
+      pushAll(pinyinTokens(raw[key]));
+      pushAll(pinyinFromHanyu(raw[key]));
+    }
+    x.readings = merged.slice(0, 5);
 
     if (raw.kRSUnicode) {
       const m = raw.kRSUnicode.match(/(\d+)'?\.(\d+)/);
@@ -605,6 +632,56 @@ for (const [ch, k] of kangxi) {
   // 康煕里有但 Unihan 未注音的极小可能：读音留空，前端用反切/提示兜底
 }
 
+// 4.3b 继承异体字的读音：没有通行读音、但关联字形有读音时直接沿用（如兼容区 / 异体字）
+for (let pass = 0; pass < 2; pass++) {
+  let changed = 0;
+  for (const c of chars.values()) {
+    if (c.readings.length) continue;
+    for (const v of c.variants) {
+      const vc = chars.get(v);
+      if (vc && vc.readings.length) {
+        c.readings = vc.readings.slice(0, 3);
+        changed++;
+        break;
+      }
+    }
+  }
+  if (!changed) break;
+}
+
+// 4.3c 字形拆解（cjkvi-ids，IDS 序列）：存入 structure 字段，字词卡可读成「⿰ 亻 木」
+if (fs.existsSync(IDS_SRC)) {
+  let withIds = 0;
+  const OPERATORS = new Set([...'⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻']);
+  for (const line of fs.readFileSync(IDS_SRC, 'utf8').split('\n')) {
+    if (!line || line[0] === '#') continue;
+    const parts = line.split('\t');
+    const m = /^U\+([0-9A-Fa-f]+)/.exec(parts[0]);
+    if (!m) continue;
+    const ch = String.fromCodePoint(parseInt(m[1], 16));
+    const c = chars.get(ch);
+    if (!c || c.structure) continue;
+    // 同一字可能有多种拆法：取第一个干净的（无 [GJT] 注记、无 ② 等占位符、长度合理）
+    let ids = '';
+    for (let i = 2; i < parts.length; i++) {
+      const raw = String(parts[i] || '').trim();
+      const clean = raw.replace(/\[[^\]]*\]/g, '').trim();
+      if (!clean || clean.length < 2 || clean.length > 12) continue;
+      if (/[\s\u2460-\u24ff?？]/.test(clean)) continue;
+      // 必须由 IDS 运算符开头，或至少包含一个运算符
+      if (!OPERATORS.has(clean[0])) continue;
+      ids = clean;
+      break;
+    }
+    if (!ids) continue;
+    c.structure = ids;
+    withIds++;
+  }
+  console.log(`[build-dict] 字形拆解 IDS ${withIds} 个字`);
+} else {
+  console.warn(`[build-dict] 未找到 ${IDS_SRC}，跳过字形拆解（可用 node scripts/fetch-dict-sources.js 下载）`);
+}
+
 // 4.4 常见但不在以上数据里的 〇
 if (!chars.has('〇')) {
   const c = ensureChar('〇');
@@ -671,12 +748,54 @@ for (const item of candidates) {
   wordCount += 1;
 }
 
+// 5.1b 兜底：词典没标读音的常用词（多来自词频表补录），用逐字最常用读音拼出整词拼音
+let composedPinyin = 0;
+for (const [w, t] of Object.entries(words)) {
+  if (t[0]) continue;
+  const cs = [...w].map((ch) => chars.get(ch)?.readings?.[0] || '');
+  if (cs.every(Boolean)) {
+    t[0] = cs.join('');
+    composedPinyin += 1;
+  }
+}
+if (composedPinyin) console.log(`[build-dict] 逐字拼出词语读音 ${composedPinyin} 条`);
+
+// 5.2 成语词典（chinese-xinhua idiom.json）：补进词语表，带拼音、释义、出处
+let idiomCount = 0;
+if (fs.existsSync(IDIOM_SRC)) {
+  try {
+    const idioms = JSON.parse(fs.readFileSync(IDIOM_SRC, 'utf8'));
+    for (const it of idioms) {
+      const w = String(it.word || '').trim();
+      if (!w || w.length < 2 || w.length > 8) continue;
+      if (![...w].every((c) => isHan(c))) continue;
+      if (words[w]) continue;
+      const py = String(it.pinyin || '').trim();
+      const lines = [];
+      const ex = String(it.explanation || '').replace(/\s+/g, ' ').trim();
+      if (ex) lines.push(ex);
+      const from = String(it.derivation || '').replace(/\s+/g, ' ').trim();
+      if (from) lines.push(`出处：${from.replace(/^[“"「『]+|[”"」』]+$/g, '').slice(0, 80)}`);
+      if (!lines.length) continue;
+      let text = lines.join('\n');
+      if (text.length > MAX_WORD_CHARS + 30) text = `${text.slice(0, MAX_WORD_CHARS + 30)}…`;
+      words[w] = [py, text];
+      idiomCount += 1;
+    }
+  } catch (err) {
+    console.warn('[build-dict] 解析 idiom.json 失败：', err.message);
+  }
+  console.log(`[build-dict] 成语 ${idiomCount} 条`);
+} else {
+  console.warn(`[build-dict] 未找到 ${IDIOM_SRC}，跳过成语表`);
+}
+
 // ══════════════════════════ 6. 输出 ══════════════════════════
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const charsOut = {};
 for (const [ch, c] of chars) charsOut[ch] = charTuple(c);
-const payload = { v: 2, chars: charsOut, words };
+const payload = { v: 3, chars: charsOut, words };
 const json = JSON.stringify(payload);
 fs.writeFileSync(OUT, json, 'utf8');
 const gz = zlib.gzipSync(Buffer.from(json)).length;
@@ -688,6 +807,7 @@ let withEn = 0;
 let withReading = 0;
 let withRadical = 0;
 let withStrokes = 0;
+let withIds = 0;
 let totalReadings = 0;
 for (const c of chars.values()) {
   if (c.senses.length) withModern++;
@@ -696,12 +816,13 @@ for (const c of chars.values()) {
   if (c.readings.length) withReading++;
   if (c.radical) withRadical++;
   if (c.strokes) withStrokes++;
+  if (c.structure) withIds++;
   totalReadings += c.readings.length;
 }
 
 console.log(`[build-dict] 汉字 ${chars.size} 个（现代释义 ${withModern} / 康熙释义 ${withKangxi} / 英文释义 ${withEn}）`);
-console.log(`[build-dict] 覆盖：有读音 ${withReading} · 有部首 ${withRadical} · 有笔画 ${withStrokes}`);
-console.log(`[build-dict] 词语 ${wordCount} 条`);
+console.log(`[build-dict] 覆盖：有读音 ${withReading} · 有部首 ${withRadical} · 有笔画 ${withStrokes} · 有拆字 ${withIds}`);
+console.log(`[build-dict] 词语 ${Object.keys(words).length} 条（现代 ${wordCount} + 成语 ${idiomCount}）`);
 console.log(`[build-dict] 输出 ${path.relative(ROOT, OUT)} · ${mb(Buffer.byteLength(json))}（gzip ${mb(gz)}）`);
 console.log(`[build-dict] 耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
@@ -709,7 +830,7 @@ for (const sample of ['和', '的', '爨', '龟', '行', '魑', '龘', '㐀', '�
   const c = chars.get(sample);
   if (!c) continue;
   console.log(
-    `  ${sample} [${c.readings.join(' / ') || '—'}] 部首 ${c.radical || '—'} ${c.strokes || '—'}画 · ` +
+    `  ${sample} [${c.readings.join(' / ') || '—'}] 部首 ${c.radical || '—'} ${c.strokes || '—'}画 拆字 ${c.structure || '—'} · ` +
       `${(c.senses[0] || c.kangxi || c.en || '无释义').slice(0, 64)}`
   );
 }

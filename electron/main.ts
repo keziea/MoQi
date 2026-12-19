@@ -7,6 +7,7 @@ import { cleanupPreviousDataDir, recoverInterruptedMigration } from './store/loc
 import { prepareDataLayout } from './first-run';
 import { getSettings, saveSettings } from './store/userdata';
 import { registerIpc, setMainWindow, runScan } from './ipc';
+import { autoInstallOfflinePack } from './translate';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 
@@ -250,6 +251,18 @@ if (!gotLock) {
     setTimeout(() => {
       runScan(true).catch((e) => logError('startup-scan', e));
     }, 800);
+
+    // 首次启动自动安装离线翻译包：已内置 / 已经装好 / 没联网时什么都不做
+    setTimeout(() => {
+      try {
+        if (net.isOnline()) {
+          const started = autoInstallOfflinePack();
+          if (started) bootLog('translate: auto install offline pack started');
+        }
+      } catch (e) {
+        bootLog(`translate auto install skipped: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }, 3500);
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

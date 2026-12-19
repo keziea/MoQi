@@ -5,6 +5,34 @@
 
 ---
 
+## 2026-12-19 · v0.12.0 离线整句翻译 + 词典 v3（新增 / 修改 / 修复）
+
+### 新增 · 离线多语种翻译（NLLB-200，202 语言）
+
+- 新增 `electron/translate.ts`：主进程用 `@huggingface/transformers` + `onnxruntime-node` 跑 NLLB-200 distilled 600M（ONNX int8），`allowRemoteModels=false` 纯本地；模型定位顺序：`MOQI_TRANSLATE_MODEL` 环境变量 → 内置 `translate-model/` → `Data/translate-model`；翻译队列串行 + 内存缓存（重复 0ms）；长文按句切块（≤420 字符）译完按段拼回；`Ctrl+Enter` 可触发。
+- 新增 `src/components/reader/TranslatePanel.tsx` + `xl-*` 样式：原文自动识别语种（`src/lib/langDetect.ts`：franc + 文字系统兜底，可手动改）、202 种目标语言（`shared/translateLangs.ts`，默认简体中文）、源/目标对调（`xl-arrow`）、字数统计、复制译文、结果标注「英语 → 中文（简体）· 5.8 秒」、未装模型时的安装引导与下载进度。
+- 三个入口：阅读页顶栏「翻译」、段落操作坞「翻译」（带入整段原文）、划词工具条「翻译」（带入选中文字）；改 `Reader.tsx`、`ParaDock.tsx`、`SelectionToolbar.tsx`、`TopBar.tsx`、`Icon.tsx`、`electron/ipc/index.ts`、`electron/preload.ts`、`src/lib/ipc.ts`。
+- 译文润色 `polishCjkPunctuation`：中文译文里的半角 `, . ; : ? !` 统一成全角（保护 `3.14`、`1,000`、`10:30`、`U.S.A` 等数字与缩写）、成对半角括号包中文时换全角、全角标点前不留空格。
+- **离线翻译包分发**（因 Gitee 单附件 100MB / 仓库 1GB 上限，850MB 模型不进安装包）：`scripts/build-translate-pack.js` 把模型 8 个文件 gzip 后切成 14 个 ≤92MB 的 `.gzpart`（合计 650.8MB）并生成 `shared/translatePack.ts` 清单（路径/分片/偏移/字节数/SHA-256）；`electron/translate.ts` 的 `downloadPack` 依次下载分片 → 拼 `.gz` → gunzip → SHA-256 校验 → 写入 `Data/translate-model`，带进度/取消/失败提示；`electron/main.ts` 首次启动且在线时（3.5 秒后）自动调用 `autoInstallOfflinePack()` 后台装好。
+
+### 修改 · 词典 v3（80,806 词 + 拆字 + 读音补齐）
+
+- `scripts/build-dict.js`：词条 54,410 → **80,806**（《现代汉语词典》全量 54,402 + **成语 26,404**，成语带拼音·释义）；修复《现代汉语词典》两种漏读音写法——全角括号拼音 `（fēn•fù）` 与带大写声调字母 `Àoyùnhuì`（`parseXdhYcd`）；`words` 无拼音兜底用逐字最常用读音拼出；汉字读音 44,368 → **45,594**；`src/assets/dict/dict.json` 约 22.2MB（v2）。
+- 新增 `src/lib/ids.ts`：IDS 表意文字描述序列解析（⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻ 与三叠字），字词卡显示「拆字：上下结构 龍 + 龖」，部件可点查；`DictChar` 增 `ids`/`pinyinNote` 等字段。
+- `src/components/reader/DictCard.tsx` + `src/styles/reader.css`：新增拆字区（结构名 + 可点部件）、词语/成语读音与释义排版、缺普通话读音时的「按部件参考读音」；`scripts/verify-dict-upgrade.js` 扩到 35 项（新增 U8 拆字系列、成语/无拼音词条校验）。
+
+### 修改 · 打包、发布与瘦身
+
+- `electron-builder.yml`：不再内置 `translate-model`；`files` 排除 onnxruntime 非 win32-x64 平台（约 150MB）、`onnxruntime-web`（约 90MB）、`DirectML.dll`（18MB）、transformers 浏览器构建与 wasm、`src/`、`types/`。
+- `scripts/after-pack.js`：打包后移除 `sharp` / `@img`（约 19MB）并写入空壳（transformers 顶层 `require('sharp')` 成功，翻译不调用）。
+- 安装版 **93,279,042 字节（约 89.0MB）**、绿色版约 83MB；`scripts/publish-gitee.js` 支持上传 `release/translate-pack/` 全部分片（curl 限速兜底 + 上传后校验附件在列 + 单附件 100MB 前置检查），`--clean-old --keep-old=0` 可清理全部旧版本附件。
+
+### 新增 · 验证脚本
+
+- `scripts/verify-translate-ui.js`（21 项：状态 / 8 语种 IPC 翻译 / 缓存 / 自动识别 / 面板端到端 / 全角标点 / 复制）、`scripts/verify-translate.js`（直接加载模型对比多语种）、`scripts/verify-packaged-translate.js`（验证解包产物运行库齐全并真实译出英/日/法）、`scripts/build-translate-pack.js`（分片 + 清单 + 校验）。
+
+---
+
 ## 2026-12-19 · v0.11.0 全字库离线词典与字词卡深度升级（新增 / 修复）
 
 ### 新增 · 全字库词典 v2
