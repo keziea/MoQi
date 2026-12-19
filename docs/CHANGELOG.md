@@ -24,9 +24,14 @@
 - **文案同步**：首次引导改为「单击段落可查字、写笔记，点「读到这」标记」（key `moqi:hinted-v2`，若已有坞/标记则让路）；设置开关改为「点击段落打开操作坞」并更新描述。
 - 新增 `scripts/verify-reader-details.js`（16 项）：弹层打开时方向键不翻页、Esc 不误退阅读页、滚动模式操作坞不重叠/不溢出、ResumeChip 显隐与跳回。
 
+### 发布
+
+- 版本 0.10.1；构建 `release/Moqi-0.10.1-Setup.exe`（78.9MB）与 `Moqi-0.10.1-portable.7z`（74.3MB）；`electron-builder.yml` 语言包保留 8 个常用语言（裁 47 个，避免批量清理超过构建工具 50 次上限，仍远低于 100MB）。
+- Gitee：`main` 推到 `45d7911`（同树提交），tag `v0.10.1`；发行版 #1479086 上传两个安装包；按 `--clean-old --keep-old=2` 删除 v0.9.0 旧安装包附件（释放 146.4MB），保留 v0.10.0 / v0.9.1。README 顶部双按钮图重绘为 v0.10.1，源码包链接更新，截图重拍（关于面板显示 0.10.1）。
+
 ### 牵连
 
-- `docs/05`（§2.5、§4.1、§4.4）、`docs/07`（§翻页交互、§3.6、§3.14、设置项）、`docs/08`（D4–D6、O1.1、§Q 验收）、`docs/12`（Gitee 发布记录）、`docs/releases/v0.10.1.md`、`README.md`、`AGENTS.md`、`package.json` / lock。
+- `docs/05`（§2.5、§4.1、§4.4）、`docs/07`（§翻页交互、§3.6、§3.14、设置项）、`docs/08`（D4–D6、O1.1、§Q 验收）、`docs/12`（Gitee 发布记录）、`docs/releases/v0.10.1.md`、`README.md`、`AGENTS.md`、`electron-builder.yml`、`package.json` / lock。
 
 ---
 
