@@ -15,8 +15,10 @@
 - `src/components/reader/Paragraph.tsx`：新增 `breakAt?: number`；`0 < breakAt < totalText` 时在对应 segment 处切两段并插 `<span class="phase-break" aria-hidden />`；`breakAt === 0` 时图片 figure / Tag 加 `data-phase-break="1"`。
 - `src/styles/reader.css`：新增 `.reader-page-flow .phase-break { display:block; height:0; margin:0; padding:0; overflow:hidden; break-before: column }` 与 `.reader-page-flow [data-phase-break="1"] { break-before: column }`。
 - `docs/05-阅读引擎与定位.md`：§2.3 重排把「锚点定相」写成规则（临时列断、只作用于当前段、定相页数槽写 0、重排中不汇报不响应滚动、打开续读同样定相、新书章首不拆页）；§3.2 第 3 步补续读定相说明。
-- 牵连：`docs/releases/v0.13.1.md`、README（最新改动 v0.13.1 与下载区链接）、AGENTS 状态表、`package.json` / `package-lock.json` 0.13.1；本机 `E:\MoQiReader\Program` 覆盖为 v0.13.1（`Data` 未动）；未上传 Gitee / GitHub。
-- 验证：合成书 `repro-maximize.js`（986×557 ↔ 1536×688，锚点 `c0#7@98` 恒定）；真实《斗破》数据副本 `repro-real.js`（1306×673 ↔ 1536×688，页顶 `c3#10` 恒定，重开一致）；`verify-reading-pos.js` 44 项、`verify-reader-details.js` 16 项、`npm test`、`check:version` 全过。
+- 牵连：`docs/releases/v0.13.1.md`、README（最新改动 v0.13.1 与下载区链接）、AGENTS 状态表、`package.json` / `package-lock.json` 0.13.1；本机 `E:\MoQiReader\Program` 覆盖为 v0.13.1（`Data` 未动）。
+- 离线翻译包分片按新版本重新生成 `tr-0.13.1-*.gzpart`（14 片，650.8 MiB），`shared/translatePack.ts` 的 `version` / `baseUrl` 指向 `v0.13.1`，重打 Setup（93,280,416 B）与 portable（87,104,664 B）。
+- 发布：Gitee `--clean-old --keep-old=0` 清理 v0.13.0 的 16 个附件（约 822.8MB），发行版 **#1496273** 上传 16 附件 822.8 MiB；GitHub Release **#492915372** 上传同样 16 附件全部 `uploaded`；Gitee `main` 与 tag `v0.13.1` 指向 `e29c258`，GitHub `main` 与 tag `v0.13.1` 同步推送；API 核对 16/16 齐全、字节数与清单一致、Gitee 下载链接 HEAD 200。
+- 验证：合成书 `repro-maximize.js`（986×557 ↔ 1536×688，锚点 `c0#7@98` 恒定）；真实《斗破》数据副本 `repro-real.js`（1306×673 ↔ 1536×688，页顶 `c3#10` 恒定，重开一致）；`verify-reading-pos.js` 44 项、`verify-reader-details.js` 16 项、`npm test`、`check:version -- --assets` 全过。
 
 ---
 
