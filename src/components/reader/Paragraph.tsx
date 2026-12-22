@@ -15,6 +15,11 @@ interface Props {
   lens?: boolean;
   onCharClick?: (block: Block, e: React.MouseEvent) => void;
   paged?: boolean;
+  /**
+   * 锚点定相：把段内第 breakAt 个字符那一行顶成新页第一行（见 docs/05 §2.3）。
+   * 0 = 段首（块级 break-before: column）；0 < breakAt < 段长 = 段内零高列断。
+   */
+  breakAt?: number;
 }
 
 const TAGS: Record<string, keyof JSX.IntrinsicElements> = {
@@ -53,6 +58,7 @@ export const Paragraph = memo(function Paragraph({
   lens = false,
   onCharClick,
   paged = false,
+  breakAt,
 }: Props) {
   if (block.type === 'hr') {
     return <div className="blk-hr" role="separator" />;
@@ -63,6 +69,7 @@ export const Paragraph = memo(function Paragraph({
       <figure
         id={block.id}
         data-block-id={block.id}
+        data-phase-break={breakAt === 0 ? '1' : undefined}
         className="blk-img"
         style={{ marginBottom: 'var(--reader-para-gap)' }}
       >
@@ -92,8 +99,8 @@ export const Paragraph = memo(function Paragraph({
   const Tag = (TAGS[block.type] ?? 'p') as keyof JSX.IntrinsicElements;
   const cls = CLASSES[block.type] ?? 'blk blk-p';
 
-  const content: ReactNode[] = segments.map((seg, i) => {
-    let node: ReactNode = seg.text;
+  const renderPiece = (seg: (typeof segments)[number], text: string, key: string): ReactNode => {
+    let node: ReactNode = text;
     if (seg.em) node = <em>{node}</em>;
     if (seg.strong) node = <strong>{node}</strong>;
 
@@ -116,17 +123,45 @@ export const Paragraph = memo(function Paragraph({
         </span>
       );
     }
+    return <span key={key}>{node}</span>;
+  };
 
-    if (seg.em || seg.strong || seg.notes.length > 0) {
-      return <span key={i}>{node}</span>;
-    }
-    return <span key={i}>{node}</span>;
-  });
+  // 锚点定相：breakAt 落在段中（0 < breakAt < 段长）→ 在那里插一个零高列断；
+  // breakAt === 0 → 块级 break-before（保留首行缩进）；越界 → 不做。
+  const totalText = segments.reduce((n, s) => n + s.text.length, 0);
+  const cut = breakAt != null && breakAt > 0 && breakAt < totalText ? Math.floor(breakAt) : -1;
+  const content: ReactNode[] = [];
+  if (cut < 0) {
+    segments.forEach((seg, i) => content.push(renderPiece(seg, seg.text, String(i))));
+  } else {
+    let cursor = 0;
+    let placed = false;
+    segments.forEach((seg, i) => {
+      const start = cursor;
+      const end = start + seg.text.length;
+      cursor = end;
+      if (!placed && cut <= start) {
+        content.push(<span key="phase-break" className="phase-break" aria-hidden />);
+        placed = true;
+      }
+      if (!placed && cut > start && cut < end) {
+        const at = cut - start;
+        content.push(renderPiece(seg, seg.text.slice(0, at), `${i}a`));
+        content.push(<span key="phase-break" className="phase-break" aria-hidden />);
+        content.push(renderPiece(seg, seg.text.slice(at), `${i}b`));
+        placed = true;
+        return;
+      }
+      content.push(renderPiece(seg, seg.text, String(i)));
+    });
+    if (!placed) content.push(<span key="phase-break" className="phase-break" aria-hidden />);
+  }
 
   return (
     <Tag
       id={block.id}
       data-block-id={block.id}
+      data-phase-break={breakAt === 0 ? '1' : undefined}
       className={`${cls}${marked ? ' marked' : ''}${focused ? ' blk-focus' : ''}${lens ? ' blk-lens' : ''}`}
       onClick={(e: React.MouseEvent) => {
         // 高亮内部点击已 stopPropagation

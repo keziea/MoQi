@@ -89,6 +89,15 @@ interface PendingTarget {
   offset?: number;
   page?: number;
   breathe?: boolean;
+  /** 重排 / 续读的开场落点：锚点行不在新页第一行时，插列断定相把它顶到页顶 */
+  phase?: boolean;
+}
+
+/** 锚点定相：当前段里在锚点字符处插一个临时列断（docs/05 §2.3） */
+interface PhaseBreak {
+  seg: number;
+  blockId: string;
+  offset: number;
 }
 
 interface RenderState {
@@ -189,6 +198,7 @@ export const PagedView = memo(
 
     const [render, setRender] = useState<RenderState>({ seg: -1, epoch: 0 });
     const [measureSeg, setMeasureSeg] = useState<number | null>(null);
+    const [phase, setPhase] = useState<PhaseBreak | null>(null);
     const [ready, setReady] = useState(false);
     const [countsRev, setCountsRev] = useState(0);
     const [viewInfo, setViewInfo] = useState<ViewInfo>({
@@ -232,6 +242,7 @@ export const PagedView = memo(
     const pageInSegRef = useRef(0);
     const anchorRef = useRef<{ chapterId: string; blockId: string; offset: number } | null>(null);
     const pendingRef = useRef<PendingTarget | null>(null);
+    const phaseRef = useRef<PhaseBreak | null>(null);
     const earlyJumpRef = useRef<{ seg: number; target: PendingTarget } | null>(null);
     const animateNextRef = useRef(false);
     const lastEmitRef = useRef('');
@@ -294,6 +305,14 @@ export const PagedView = memo(
     const persistCounts = useCallback(() => {
       const sig = signatureRef.current;
       if (!sig) return;
+      const ph = phaseRef.current;
+      if (ph && segPagesRef.current[ph.seg] > 0) {
+        // 定相版式的页数（可能比规范版式多一列）不写进缓存：该槽位记 0，下次按需重量
+        const counts = segPagesRef.current.slice();
+        counts[ph.seg] = 0;
+        savePageCounts(sig, counts);
+        return;
+      }
       savePageCounts(sig, segPagesRef.current);
     }, []);
 
@@ -316,10 +335,14 @@ export const PagedView = memo(
       if (!readyRef.current) return;
       const seg = segRef.current;
       const flow = flowRef.current;
+      const clip = clipRef.current;
       const w = widthRef.current;
       const pageInSeg = pageInSegRef.current;
       const segs = paginationRef.current.segments;
-      if (seg < 0 || !flow || w <= 0 || !segs[seg]) return;
+      if (seg < 0 || !flow || !clip || w <= 0 || !segs[seg]) return;
+      // 窗口正在拖大/最大化：几何与上次排版不一致，先别汇报，等重排落定（否则中间帧会把锚点覆盖错）
+      const rectNow = clip.getBoundingClientRect();
+      if (Math.abs(rectNow.width - w) > 0.5 || Math.abs(rectNow.height - heightRef.current) > 0.5) return;
       const anchor =
         findTopAnchorPaged(flow, pageInSeg, w) ??
         anchorRef.current ?? { chapterId: '', blockId: '', offset: 0 };
@@ -450,7 +473,43 @@ export const PagedView = memo(
         animate = animateNextRef.current;
         if (pending.kind === 'block') {
           const p = pageForAnchor(flow, pending.blockId, pending.offset, w, pagesNow);
-          target = p ?? 0;
+          // 重排 / 续读落点：锚点不在新页第一行时，插列断把锚点那一行顶成新页第一行
+          // （只在还没定相的这一趟做；定相后下一趟直接落页）
+          if (pending.phase && !phaseRef.current && p != null && pending.blockId) {
+            const want = pending.offset ?? 0;
+            const top = findTopAnchorPaged(flow, p, w);
+            // 页顶是章标题、锚点紧随其后（新书首段 / 章首续读）：标题和首段本来同处一页，不拆页
+            const afterTitleOnly =
+              !!top &&
+              top.blockId !== pending.blockId &&
+              (() => {
+                const topEl = document.getElementById(top.blockId);
+                const anchorEl = document.getElementById(pending.blockId);
+                if (!topEl || !anchorEl || !topEl.classList.contains('chapter-title')) return false;
+                const els = flow.querySelectorAll<HTMLElement>('[data-block-id]');
+                let seenTop = false;
+                for (let i = 0; i < els.length; i++) {
+                  const el = els[i];
+                  if (el === topEl) {
+                    seenTop = true;
+                    continue;
+                  }
+                  if (!seenTop) continue;
+                  if (el === anchorEl) return true;
+                  if (!el.classList.contains('chapter-title')) return false;
+                }
+                return false;
+              })();
+            if ((!top || top.blockId !== pending.blockId || top.offset !== want) && !afterTitleOnly) {
+              pendingRef.current = pending;
+              const next: PhaseBreak = { seg, blockId: pending.blockId, offset: want };
+              phaseRef.current = next;
+              setPhase(next);
+              setRender((r) => ({ seg: r.seg, epoch: r.epoch + 1 }));
+              return;
+            }
+          }
+          target = p ?? target;
         } else if (pending.kind === 'page') {
           target = clamp(pending.page ?? 0, 0, pagesNow - 1);
         } else {
@@ -502,6 +561,8 @@ export const PagedView = memo(
       readyRef.current = false;
       segRef.current = -1;
       anchorRef.current = null;
+      phaseRef.current = null;
+      setPhase(null);
       pageInSegRef.current = 0;
       lastEmitRef.current = '';
       const init = initialRef.current;
@@ -514,7 +575,8 @@ export const PagedView = memo(
         target = early.target;
       } else if (init.blockId && pg.blockSeg.has(init.blockId)) {
         seg = pg.blockSeg.get(init.blockId)!;
-        target = { kind: 'block', blockId: init.blockId, offset: init.offset ?? 0 };
+        // 续读：锚点就是上次读到的那一行，按新窗口尺寸定相后仍当页第一行
+        target = { kind: 'block', blockId: init.blockId, offset: init.offset ?? 0, phase: true };
       } else if (init.chapterId && pg.chapterSeg.has(init.chapterId)) {
         seg = pg.chapterSeg.get(init.chapterId)!;
         target = { kind: 'page', page: 0 };
@@ -673,11 +735,22 @@ export const PagedView = memo(
           ? cached.slice()
           : new Array(paginationRef.current.segCount).fill(0);
       const anchor = anchorRef.current;
-      if (anchor && anchor.blockId && paginationRef.current.blockSeg.has(anchor.blockId)) {
+      const anchorSeg = anchor ? paginationRef.current.blockSeg.get(anchor.blockId) : undefined;
+      if (anchor && anchor.blockId && anchorSeg === segRef.current) {
+        // 锚点行按新格子定相：不落在新页第一行就插列断把它顶到页顶
+        pendingRef.current = { kind: 'block', blockId: anchor.blockId, offset: anchor.offset, phase: true };
+      } else if (anchor && anchor.blockId && anchorSeg !== undefined) {
         pendingRef.current = { kind: 'block', blockId: anchor.blockId, offset: anchor.offset };
       } else {
         pendingRef.current = { kind: 'page', page: pageInSegRef.current };
       }
+      // 旧列断作废（旧段页数也不可信了），新锚点的定相在 onActiveMounted 里重新算
+      const oldPhase = phaseRef.current;
+      if (oldPhase && oldPhase.seg !== segRef.current && segPagesRef.current[oldPhase.seg] > 0) {
+        segPagesRef.current[oldPhase.seg] = 0;
+      }
+      phaseRef.current = null;
+      setPhase(null);
       animateNextRef.current = false;
       lastEmitRef.current = '';
       measureQueueRef.current = [];
@@ -751,6 +824,9 @@ export const PagedView = memo(
         if (syncingRef.current || !readyRef.current) return;
         const w = widthRef.current;
         if (w <= 0) return;
+        // 窗口几何已变、重排还没落定：此时的 scrollLeft 不代表页 —— 等 resetForLayout
+        const r = clip.getBoundingClientRect();
+        if (Math.abs(r.width - w) > 0.5 || Math.abs(r.height - heightRef.current) > 0.5) return;
         const seg = segRef.current;
         const pages = segPagesRef.current[seg] || 1;
         const p = clamp(Math.round(clip.scrollLeft / w), 0, Math.max(0, pages - 1));
@@ -790,12 +866,22 @@ export const PagedView = memo(
           if (target.breathe) breathe(target.blockId, target.chapterId);
           return;
         }
+        // 换段：撤掉旧段的临时列断，旧段页数（定相版式）作废按规范版式重量
+        const ph = phaseRef.current;
+        if (ph) {
+          phaseRef.current = null;
+          setPhase(null);
+          if (segPagesRef.current[ph.seg] > 0) {
+            segPagesRef.current[ph.seg] = 0;
+            persistCounts();
+          }
+        }
         pendingRef.current = target;
         animateNextRef.current = animate;
         lastEmitRef.current = '';
         setRender((r) => ({ seg: nextSeg, epoch: r.epoch + 1 }));
       },
-      [applyPage, breathe]
+      [applyPage, breathe, persistCounts]
     );
 
     const next = useCallback(() => {
@@ -982,7 +1068,7 @@ export const PagedView = memo(
             className="reader-page-flow reader-body"
             onLoadCapture={onFlowLoadCapture}
           >
-            {activeSeg && <SegmentContent {...segContentProps} segment={activeSeg} />}
+            {activeSeg && <SegmentContent {...segContentProps} phase={phase} segment={activeSeg} />}
           </div>
         </div>
 

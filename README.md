@@ -12,17 +12,17 @@
 <br />
 
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-Setup.exe" title="下载安装版 v0.13.0（.exe，约 89MB）">
-    <img src="docs/assets/download-installer.png?v=0.13.0" width="420" alt="下载安装版 v0.13.0 · Windows 安装包 · 约 89MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.13.1/Moqi-0.13.1-Setup.exe" title="下载安装版 v0.13.1（.exe，约 89MB）">
+    <img src="docs/assets/download-installer.png?v=0.13.1" width="420" alt="下载安装版 v0.13.1 · Windows 安装包 · 约 89MB" />
   </a>
 </p>
 <p align="center">
-  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-portable.7z" title="下载绿色版 v0.13.0（.7z 压缩包，免安装，约 83MB）">
-    <img src="docs/assets/download-portable.png?v=0.13.0" width="420" alt="下载绿色版 v0.13.0 · 7z 压缩包 · 免安装 · 约 83MB" />
+  <a href="https://gitee.com/azs_A/MoQi/releases/download/v0.13.1/Moqi-0.13.1-portable.7z" title="下载绿色版 v0.13.1（.7z 压缩包，免安装，约 83MB）">
+    <img src="docs/assets/download-portable.png?v=0.13.1" width="420" alt="下载绿色版 v0.13.1 · 7z 压缩包 · 免安装 · 约 83MB" />
   </a>
 </p>
 
-**点一下，直接下载最新版 v0.13.0** · Windows 10 / 11（x64）
+**点一下，直接下载最新版 v0.13.1** · Windows 10 / 11（x64）
 
 <sub>安装版：双击安装，推荐　·　绿色版：7z 压缩包，解压即用，不用安装</sub>
 
@@ -36,7 +36,7 @@
 
 **GitHub** · https://github.com/keziea/MoQi 　|　 **Gitee** · https://gitee.com/azs_A/MoQi
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.13.0" alt="墨栖工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.13.1" alt="墨栖工作台" width="100%" />
 
 </div>
 
@@ -66,7 +66,19 @@
 
 ---
 
-## 最新改动 · v0.13.0（2026-12-19）
+## 最新改动 · v0.13.1（2026-12-22）
+
+> 一句话：**窗口放大 / 缩小、最大化全屏，页面第一行永远还是你上次读到的那一行——不再跳到前面或后面去。**
+
+- **修好「放大就跳页」**：窗口化打开能回到上次那一页，一点最大化 / 全屏却立刻跳到别处（常往前跳几段）。原因是放大后版面重新分列，引擎只按「含锚点的页」落页，再拿新页的页顶（比锚点早好几段）覆盖保存的位置，越放大越往前漂。现在重排时做「锚点定相」：锚点行不落在新页第一行，就在锚点处临时插一个列断，把它顶成新页第一行（docs/05 §2.3）。
+- **打开续读同样定相**：重新打开书时，无论当前窗口多大，上次读到的那一行直接落在页顶；新书首章仍是「章标题 + 正文」同页，不会被拆开。
+- **重排中途不再写坏位置**：窗口拖动 / 放大那一瞬间，旧几何下的滚动汇报一律跳过，等新排版落定再汇报；定相版式多出来的那一列不写进页数缓存，换段或再次重排自动按规范版式重量。
+- **回归**：合成书（986×557 ↔ 1536×688，含段中偏移）与真实《斗破》数据（1306×673 ↔ 1536×688）实测：窗口化 ↔ 最大化 ↔ 还原 ↔ 再最大化 ↔ 重开，页顶锚点始终同一段同一偏移；`verify-reading-pos.js` 44 项、`verify-reader-details.js` 16 项、`npm test` 全过。
+- **发布**：`Moqi-0.13.1-Setup.exe`（约 89MB）、`Moqi-0.13.1-portable.7z`（约 83MB）与 14 个离线翻译包分片（`tr-0.13.1-*.gzpart`，合计 650.8MB）在 [Gitee](https://gitee.com/azs_A/MoQi/releases/tag/v0.13.1) 与 [GitHub](https://github.com/keziea/MoQi/releases/tag/v0.13.1) 同步发布；已装过旧版的直接运行安装包覆盖安装即可（`Data` 原样保留）。
+
+> 安装包与绿色版已构建到 v0.13.1。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
+
+## 上一版 · v0.13.0（2026-12-19）
 
 > 一句话：**新版的安装包能直接覆盖安装：自动认出旧版装在哪、预填原位置，一点「安装」就原地升级，书、笔记、进度和已装好的离线翻译包全部原样保留；同时把 v0.13.0 发到了 GitHub。**
 
@@ -78,7 +90,7 @@
 
 > 安装包与绿色版已构建到 v0.13.0。完整变更见 [CHANGELOG](docs/CHANGELOG.md)。
 
-## 上一版 · v0.12.0（2026-12-19）
+## 更早 · v0.12.0（2026-12-19）
 
 > 一句话：**断网也能把 200 多种外文整句译成中文；字典补上 2.6 万条成语、拆字和 700 多个漏读音的词，词典词条到 8.1 万。**
 
@@ -256,7 +268,7 @@
 
 左侧五个入口，首页有今日目标环、继续阅读、连续阅读天数、最近笔记和书架一角。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.13.0" alt="工作台" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/05-home.png?v=0.13.1" alt="工作台" width="100%" />
 
 ### 书架：同一本书的多个版本，合并成一张卡
 
@@ -268,7 +280,7 @@
 
 版心只占屏幕一半，一行 33 字，首行缩进两格、两端对齐。底部是「第 N / M 页」，不是无尽的滚动条。
 
-<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.13.0" alt="正文" width="100%" />
+<img src="https://gcore.jsdelivr.net/gh/keziea/MoQi@main/docs/screenshots/02-reader.png?v=0.13.1" alt="正文" width="100%" />
 
 ### 目录：严格按原书层级
 
@@ -340,7 +352,7 @@
 
 ### 下载
 
-> **当前版本 v0.13.0** · Windows 10 / 11（x64）· 安装版约 89MB / 绿色版约 83MB
+> **当前版本 v0.13.1** · Windows 10 / 11（x64）· 安装版约 89MB / 绿色版约 83MB
 >
 > **页面最顶上那两个大按钮，点一下就是直接下载最新版**：左边安装版（.exe），右边绿色版（.7z 压缩包）。
 >
@@ -351,15 +363,15 @@
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.13.0](https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-Setup.exe)** |
-| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.13.0](https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/Moqi-0.13.0-portable.7z)** |
+| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.13.1](https://gitee.com/azs_A/MoQi/releases/download/v0.13.1/Moqi-0.13.1-Setup.exe)** |
+| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.13.1](https://gitee.com/azs_A/MoQi/releases/download/v0.13.1/Moqi-0.13.1-portable.7z)** |
 
 **🌍 国外用户（GitHub）**
 
 | 方式 | 适合谁 | 下载 |
 |---|---|---|
-| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.13.0](https://github.com/keziea/MoQi/releases/download/v0.13.0/Moqi-0.13.0-Setup.exe)** |
-| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.13.0](https://github.com/keziea/MoQi/releases/download/v0.13.0/Moqi-0.13.0-portable.7z)** |
+| **安装版**　约 89MB　**← 推荐** | 装进电脑，桌面有图标，开始菜单能搜到 | 👉 **[下载 v0.13.1](https://github.com/keziea/MoQi/releases/download/v0.13.1/Moqi-0.13.1-Setup.exe)** |
+| **绿色版**　约 83MB | 不装进系统，解压就用，放 U 盘也行 | 👉 **[下载 v0.13.1](https://github.com/keziea/MoQi/releases/download/v0.13.1/Moqi-0.13.1-portable.7z)** |
 
 > **安装版怎么装**：双击 → 选一个安装位置（例如 `D:\`，会自动建 `D:\MoQiReader`）→ 下一步。装完桌面有图标，以后从桌面打开。
 >
@@ -372,11 +384,11 @@
 **想下载源码？**
 
 - **Gitee 源码包（主分支，始终最新）**：https://gitee.com/azs_A/MoQi/repository/archive/main.zip
-- **Gitee 源码包（v0.13.0）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.13.0.zip
+- **Gitee 源码包（v0.13.1）**：https://gitee.com/azs_A/MoQi/repository/archive/v0.13.1.zip
 - **GitHub 源码包**：https://github.com/keziea/MoQi/archive/refs/heads/main.zip
 - 也可以直接 `git clone https://gitee.com/azs_A/MoQi.git`
 
-**想看历史版本？** 各版本的改动说明在下面的更新记录里；Gitee 每个仓库的发行版附件总容量上限为 1GB，v0.13.0 的离线翻译包分片（约 651MB）加上两个安装包已占 822.8MB，因此 Gitee 上只保留当前这一版的安装包。更早版本里 v0.9.1 及之前的安装包仍可在 [GitHub Releases](https://github.com/keziea/MoQi/releases) 下载；v0.10.0–v0.12.0 的安装包因附件配额已清理，不再提供下载，但它们的源码、tag 与更新说明都保留在 Gitee 上，可以自行从源码构建。
+**想看历史版本？** 各版本的改动说明在下面的更新记录里；Gitee 每个仓库的发行版附件总容量上限为 1GB，v0.13.1 的离线翻译包分片（约 651MB）加上两个安装包约 822.8MB，因此 Gitee 上只保留当前这一版（v0.13.1）的安装包与分片，v0.13.0 及更早的附件已清理（tag、源码包与更新说明保留）。v0.9.1 及之前的安装包仍可在 [GitHub Releases](https://github.com/keziea/MoQi/releases) 下载（v0.13.0 的附件也保留在 GitHub）；v0.10.0–v0.12.0 的安装包因附件配额已清理，不再提供下载，但它们的源码、tag 与更新说明都保留在 Gitee 上，可以自行从源码构建。
 
 ### 第一次用，三步就会
 

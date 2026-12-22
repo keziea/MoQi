@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-22 · v0.13.1 修好「放大 / 缩小窗口就跳页」（修复 / 文档）
+
+### 修复 · 窗口重排锚点定相（PagedView 等）
+
+- 根因：窗口最大化后 `ResizeObserver` → 130ms 防抖 → `resetForLayout()` 按旧锚点 `pageForAnchor` 落到「含锚点的新页」，`reportNow` 又把新页页顶（比原锚点更靠前）写回 `anchorRef` 并落盘 progress —— 锚点逐次向前漂移；且旧锚点在新列网格里落在新页中部，看到的并非「上次读到的那一行」。
+- `src/components/reader/PagedView.tsx`：`PendingTarget` 加 `phase?: boolean`；新增 `PhaseBreak { seg, blockId, offset }` 状态 + `phaseRef`；`onActiveMounted` 对 `pending.phase` 的落点比较 `findTopAnchorPaged(flow, p, w)` 与目标锚点，不一致则 setPhase + epoch+1 走第二趟；页顶是章标题且锚点紧随其后（新书 / 章首）不拆页；`initialize`（续读块目标）与 `resetForLayout`（仅锚点在当前段时）都带 `phase: true` 并先清旧 phase；`reportNow` / `onScroll` 在 clip 实际几何与 `widthRef`/`heightRef` 不符时直接跳过（重排中途不写坏锚点）；`persistCounts` 下定相中的段页数槽位写 0（不污染规范缓存）；`jumpToSegment` 换段时清 phase、旧段页数置 0 并 `persistCounts()`；活动段 `<SegmentContent phase={phase}>`，离屏测量层不传。
+- `src/components/reader/SegmentContent.tsx`：`phase` prop → 章标题 `data-phase-break="1"`、段落 `breakAt={phase.offset}`。
+- `src/components/reader/Paragraph.tsx`：新增 `breakAt?: number`；`0 < breakAt < totalText` 时在对应 segment 处切两段并插 `<span class="phase-break" aria-hidden />`；`breakAt === 0` 时图片 figure / Tag 加 `data-phase-break="1"`。
+- `src/styles/reader.css`：新增 `.reader-page-flow .phase-break { display:block; height:0; margin:0; padding:0; overflow:hidden; break-before: column }` 与 `.reader-page-flow [data-phase-break="1"] { break-before: column }`。
+- `docs/05-阅读引擎与定位.md`：§2.3 重排把「锚点定相」写成规则（临时列断、只作用于当前段、定相页数槽写 0、重排中不汇报不响应滚动、打开续读同样定相、新书章首不拆页）；§3.2 第 3 步补续读定相说明。
+- 牵连：`docs/releases/v0.13.1.md`、README（最新改动 v0.13.1 与下载区链接）、AGENTS 状态表、`package.json` / `package-lock.json` 0.13.1；本机 `E:\MoQiReader\Program` 覆盖为 v0.13.1（`Data` 未动）；未上传 Gitee / GitHub。
+- 验证：合成书 `repro-maximize.js`（986×557 ↔ 1536×688，锚点 `c0#7@98` 恒定）；真实《斗破》数据副本 `repro-real.js`（1306×673 ↔ 1536×688，页顶 `c3#10` 恒定，重开一致）；`verify-reading-pos.js` 44 项、`verify-reader-details.js` 16 项、`npm test`、`check:version` 全过。
+
+---
+
 ## 2026-12-19 · v0.13.0 覆盖安装（自动识别旧版位置）+ 双仓库发布（新增 / 修改）
 
 ### 新增 · 安装器覆盖安装

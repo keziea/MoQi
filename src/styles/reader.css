@@ -550,6 +550,21 @@
   widows: 2;
 }
 
+/* v0.13.1 锚点定相（docs/05 §2.3）：重排 / 续读时把锚点那一行顶成新页第一行的临时列断。
+   段中锚点 = 零高块级列断；段首 / 标题 / 图片锚点 = 块级 break-before（保留首行缩进）。 */
+.reader-page-flow .phase-break {
+  display: block;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  break-before: column;
+}
+
+.reader-page-flow [data-phase-break="1"] {
+  break-before: column;
+}
+
 /* 图片不撑破一页：由 PagedView 按页内容高度写入 --page-media-max */
 .reader-page-flow .blk-img {
   margin-top: 1.6em;

@@ -39,8 +39,8 @@ export interface TranslatePack {
 }
 
 export const TRANSLATE_PACK: TranslatePack = {
-  "version": "v0.13.0",
-  "baseUrl": "https://gitee.com/azs_A/MoQi/releases/download/v0.13.0/",
+  "version": "v0.13.1",
+  "baseUrl": "https://gitee.com/azs_A/MoQi/releases/download/v0.13.1/",
   "totalBytes": 682383726,
   "files": [
     {
@@ -49,7 +49,7 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-cfg-01.gzpart",
+          "asset": "tr-0.13.1-cfg-01.gzpart",
           "size": 412
         }
       ],
@@ -63,7 +63,7 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-gen-01.gzpart",
+          "asset": "tr-0.13.1-gen-01.gzpart",
           "size": 142
         }
       ],
@@ -77,7 +77,7 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-tkc-01.gzpart",
+          "asset": "tr-0.13.1-tkc-01.gzpart",
           "size": 284
         }
       ],
@@ -91,7 +91,7 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-stm-01.gzpart",
+          "asset": "tr-0.13.1-stm-01.gzpart",
           "size": 877
         }
       ],
@@ -105,7 +105,7 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-spm-01.gzpart",
+          "asset": "tr-0.13.1-spm-01.gzpart",
           "size": 2394240
         }
       ],
@@ -119,7 +119,7 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-tok-01.gzpart",
+          "asset": "tr-0.13.1-tok-01.gzpart",
           "size": 5172571
         }
       ],
@@ -133,19 +133,19 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-enc-01.gzpart",
+          "asset": "tr-0.13.1-enc-01.gzpart",
           "size": 96468992
         },
         {
-          "asset": "tr-0.13.0-enc-02.gzpart",
+          "asset": "tr-0.13.1-enc-02.gzpart",
           "size": 96468992
         },
         {
-          "asset": "tr-0.13.0-enc-03.gzpart",
+          "asset": "tr-0.13.1-enc-03.gzpart",
           "size": 96468992
         },
         {
-          "asset": "tr-0.13.0-enc-04.gzpart",
+          "asset": "tr-0.13.1-enc-04.gzpart",
           "size": 26029628
         }
       ],
@@ -159,19 +159,19 @@ export const TRANSLATE_PACK: TranslatePack = {
       "kind": "gz-parts",
       "parts": [
         {
-          "asset": "tr-0.13.0-dec-01.gzpart",
+          "asset": "tr-0.13.1-dec-01.gzpart",
           "size": 96468992
         },
         {
-          "asset": "tr-0.13.0-dec-02.gzpart",
+          "asset": "tr-0.13.1-dec-02.gzpart",
           "size": 96468992
         },
         {
-          "asset": "tr-0.13.0-dec-03.gzpart",
+          "asset": "tr-0.13.1-dec-03.gzpart",
           "size": 96468992
         },
         {
-          "asset": "tr-0.13.0-dec-04.gzpart",
+          "asset": "tr-0.13.1-dec-04.gzpart",
           "size": 69971620
         }
       ],

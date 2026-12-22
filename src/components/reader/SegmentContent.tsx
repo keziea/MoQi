@@ -17,6 +17,8 @@ interface Props {
   onCharClick?: (block: Block, e: React.MouseEvent) => void;
   totalChars: number;
   paged?: boolean;
+  /** 锚点定相：只作用于当前段，把锚点那一行顶成当页第一行（docs/05 §2.3） */
+  phase?: { blockId: string; offset: number } | null;
 }
 
 /**
@@ -36,6 +38,7 @@ export const SegmentContent = memo(function SegmentContent({
   onCharClick,
   totalChars,
   paged = false,
+  phase = null,
 }: Props) {
   const lastChapterIndex = book.chapters.length - 1;
   return (
@@ -61,6 +64,7 @@ export const SegmentContent = memo(function SegmentContent({
                 className="chapter-title"
                 id={`${ch.id}#title`}
                 data-block-id={`${ch.id}#title`}
+                data-phase-break={phase && phase.blockId === `${ch.id}#title` ? '1' : undefined}
               >
                 {ch.title}
               </h2>
@@ -73,6 +77,7 @@ export const SegmentContent = memo(function SegmentContent({
                 ranges={rangesMap.get(b.id) ?? []}
                 focused={focusedBlockId === b.id}
                 lens={lensBlockId === b.id}
+                breakAt={paged && phase && phase.blockId === b.id ? phase.offset : undefined}
                 onCharClick={onCharClick}
                 onClick={(block, rect) => onBlockClick(block, ch, rect)}
                 onNoteClick={onNoteClick}
